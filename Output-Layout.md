@@ -41,18 +41,36 @@ results/
 │       ├── heatmap_{pca_transform}_mqc.json          #   sample-QC distance heatmap
 │       ├── telocal_assignment_mqc.json               #   gene-vs-TE summary barplot
 │       └── telocal_te_class_mqc.json                 #   TE class composition barplot
-├── chimera/                                        # always (set chimera.enabled: false to skip):
-│   ├── {sample}_junctions.tsv                      #   per-sample annotated junctions
-│   ├── {sample}_te_chimeras.tsv                    #   per-sample gene-TE events only
-│   ├── all_events.tsv                              #   merged event catalog
-│   ├── te_chimeras.tsv                             #   merged gene-TE events only
-│   ├── counts_matrix.tsv                           #   events x samples (if write_counts_matrix)
-│   ├── qc/{sample}_junction_qc.tsv                 #   per-sample junction summary
-│   ├── qc/junction_qc_mqc.json                     #   junction barplot by direction
-│   ├── qc/te_chimeras_mqc.json                     #   TE-chimeras barplot (gene<->TE)
-│   ├── qc/{pca_transform}_mqc.json                 #   sample-QC PCA (custom content)
-│   ├── qc/heatmap_{pca_transform}_mqc.json         #   sample-QC distance heatmap
-│   └── igv/{sample}_junctions.bed                  #   IGV track (if write_igv_bed)
+├── chimera_junction/                               # only if chimera.junction.enabled (default: true):
+│   │                                                #   4 per-sample tables = 2 row-sets x 2 column-sets
+│   ├── {sample}_junctions.tsv.gz                    #   base: every junction, all directions
+│   ├── {sample}_junctions_te-gene-chimeras.tsv.gz   #     fewer rows: gene<->TE only
+│   ├── {sample}_junctions_with-telocal.tsv.gz       #     more columns: + TElocal (if telocal.enabled)
+│   ├── {sample}_junctions_te-gene-chimeras_with-telocal.tsv.gz   #  both (if telocal.enabled)
+│   ├── telocal_index.pkl.gz                         #   shared TElocal interval index (if telocal.enabled)
+│   ├── all_events.tsv.gz                            #   merged event catalog
+│   ├── te-gene-chimeras.tsv.gz                      #   merged gene<->TE events only
+│   ├── counts_matrix.tsv.gz                         #   events x samples (if write_counts_matrix)
+│   ├── qc/{sample}_junction_qc.tsv.gz               #   per-sample junction summary
+│   ├── qc/junction_qc_mqc.json                      #   junction barplot by direction
+│   ├── qc/te_gene_chimeras_mqc.json                 #   gene-TE chimeras barplot
+│   ├── qc/{pca_transform}_counts.tsv.gz             #   QC-view transformed matrix
+│   ├── qc/pca_{pca_transform}_mqc.json              #   sample-QC PCA (custom content)
+│   ├── qc/heatmap_{pca_transform}_mqc.json          #   sample-QC distance heatmap
+│   └── igv/{sample}_junctions.bed                   #   IGV track (if write_igv_bed)
+├── chimera_assembly/                               # only if chimera.assembly.enabled (default: false):
+│   ├── star/{sample}_Aligned.sortedByCoord.out.bam  #   NOTE: a second, dedicated STAR pass
+│   │                                                #   (--outSAMstrandField intronMotif); not the
+│   │                                                #   main alignment -- budget disk accordingly
+│   ├── assembly/{sample}.gtf                        #   per-sample StringTie assembly
+│   ├── stringtie_merge.gtf                          #   cross-sample structural union
+│   ├── quant/{sample}.transcripts.gtf               #   per-sample re-quantification
+│   ├── candidates.tsv.gz                            #   every classified assembled transcript
+│   ├── candidates_with_junction_evidence.tsv.gz     #   + cross-check vs the junction screen
+│   ├── tpm_matrix.tsv.gz                            #   candidate x sample TPM
+│   ├── qc/chimera_assembly_classes_mqc.json         #   candidates by chimera_type
+│   ├── qc/chimera_assembly_highlights_mqc.json      #   "what to look at first" + top candidates
+│   └── igv/candidates.bed                           #   IGV track (if write_igv_bed)
 ├── versions/rnaseq_mqc_versions.yml                # pinned tool versions -> MultiQC
 ├── qc/multiqc_report.html                          # FastQC + STAR + RSeQC (+ tecounts/telocal/chimera QC + summary barplots) + resource usage
 └── pipeline_info/

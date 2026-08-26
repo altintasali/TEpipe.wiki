@@ -3,7 +3,8 @@
 Every tool version is pinned independently with defaults shipped in
 `workflow/default-config/versions.yaml` (STAR 2.7.11b, samtools 1.22.1,
 TrimGalore! 0.6.10, FastQC 0.12.1, RSeQC 5.0.4, MultiQC 1.33, TEtranscripts
-2.2.4, DESeq2 1.46.0, pheatmap 1.0.12, UCSC tools 482). Override any by creating
+2.2.4, TElocal 1.1.3, StringTie 2.2.1, DESeq2 1.46.0, pheatmap 1.0.12,
+UCSC tools 482). Override any by creating
 `input/versions.yaml` with just the keys you want to change:
 
 ```yaml

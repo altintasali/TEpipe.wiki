@@ -25,15 +25,35 @@ out and return to a plain quantification pipeline. When on, the
 junctions (no separate alignment step). Per sample, STAR's chimeric junction
 records (`Chimeric.out.junction`, from `--chimOutType Junctions WithinBAM
 SoftClip`) are annotated against the gene (exon) and TE BED tracks and
-collapsed into an event table (`results/chimera_junction/{sample}_junctions.tsv`). Each
+collapsed into an event table (`results/chimera_junction/{sample}_junctions.tsv.gz`). Each
 row is one junction, classified by what its two breakpoint loci overlap:
 
 | direction | meaning |
 |-----------|---------|
 | `gene_to_te` / `te_to_gene` | a gene exon joined to a TE — the event of interest |
 | `gene_to_gene`, `te_to_te` | both loci in the same feature class (still recorded) |
-| `gene_to_other`, `other_to_gene`, `te_to_other` | one annotated locus, one unannotated |
+| `gene_to_other`, `other_to_gene`, `te_to_other`, `other_to_te` | one annotated locus, one unannotated |
 | `other` | neither breakpoint overlaps an exon or TE |
+
+**The non-gene-TE classes are not just noise.** STAR's "chimeric" is a
+purely *structural* call — a read that cannot be explained by one linear
+alignment (different chromosomes, inverted strand, out-of-order
+back-splice, or an over-long gap). STAR never reads annotation, so these
+buckets also collect **circRNA back-splices**, read-through transcripts,
+and PCR/ligation chimeras. Only `gene_to_te` / `te_to_gene` are gene-TE
+chimeras.
+
+### When the classification is ambiguous
+
+A single breakpoint can overlap **both** a gene exon and a TE — TEs sit
+inside gene bodies routinely. In that case more than one of the classes
+above genuinely applies and the first matching one simply wins. Those rows
+carry `direction_ambiguous = yes`, so the reported `direction` (and the
+`chimera_type` derived from it) is one defensible reading of an ambiguous
+locus, not the only one. The `donor_hits` / `acceptor_hits` columns always
+carry the full gene+TE sets (`gene:ENSG1,ENSG2|te:AluJb_3`) — check those
+before trusting a single label at multi-copy or nested-TE loci. The
+per-sample QC table reports the count as `ambiguous_direction`.
 
 Columns include the breakpoint coordinates/strands, STAR junction type and
 whether it is canonical (GT/AG), the number of supporting reads, the donor/
@@ -48,29 +68,46 @@ their spans) use the alphabetically-first hit — deterministic and reproducible
 but only one of the candidates. The full overlap set per junction is always in
 the `donor_hits` / `acceptor_hits` columns (e.g. `gene:ENSG1,ENSG2|te:AluJb_3`),
 so check those at multi-copy / nested-TE loci. And note the pipeline never
-applies a read-count filter: `all_events.tsv` and `counts_matrix.tsv` carry
+applies a read-count filter: `all_events.tsv.gz` and `counts_matrix.tsv.gz` carry
 every annotated event verbatim, so apply your own min-reads / min-replicates
 cut before treating any call as confident.
 
+### Which per-sample file is which
+
+Four per-sample tables, which are just two row-sets × two column-sets — not
+four different analyses:
+
+| File | vs. the base file | Contents |
+|---|---|---|
+| `{sample}_junctions.tsv.gz` | *(base)* | every chimeric junction, all directions |
+| `{sample}_junctions_te-gene-chimeras.tsv.gz` | **fewer rows** | same columns, gene↔TE junctions only |
+| `{sample}_junctions_with-telocal.tsv.gz` | **more columns** | same rows as the base, + TElocal locus columns |
+| `{sample}_junctions_te-gene-chimeras_with-telocal.tsv.gz` | **both** | gene↔TE rows *and* TElocal columns |
+
+The two `_with-telocal` files only exist when `telocal.enabled` is true.
+Note the naming: `_` separates components, `-` joins words inside one, so
+under byte-order sorting (`LC_ALL=C`, i.e. `sort` and most HPC shells) the
+base file lists first with its variants grouped beneath it.
+
 The per-sample tables then merge into:
 
-- `results/chimera_junction/all_events.tsv` — every event across samples (with the
+- `results/chimera_junction/all_events.tsv.gz` — every event across samples (with the
   per-sample supporting read counts and a total).
-- `results/chimera_junction/te_chimeras.tsv` — the `all_events` catalog filtered to the
+- `results/chimera_junction/te-gene-chimeras.tsv.gz` — the `all_events` catalog filtered to the
   gene-TE chimeras only (`direction` `gene_to_te`/`te_to_gene`), same columns —
-  the TE chimeras as their own table, no filtering needed.
-- `results/chimera_junction/counts_matrix.tsv` — events x samples read counts.
-- `results/chimera_junction/{sample}_te_chimeras.tsv` — per sample, the same gene-TE
-  filter of `{sample}_junctions.tsv` (same columns, handy for per-sample
+  the gene-TE chimeras as their own table, no filtering needed.
+- `results/chimera_junction/counts_matrix.tsv.gz` — events x samples read counts.
+- `results/chimera_junction/{sample}_junctions_te-gene-chimeras.tsv.gz` — per sample, the same gene-TE
+  filter of `{sample}_junctions.tsv.gz` (same columns, handy for per-sample
   inspection or IGV-style work).
-- `results/chimera_junction/qc/{sample}_junction_qc.tsv` — per-sample summary
+- `results/chimera_junction/qc/{sample}_junction_qc.tsv.gz` — per-sample summary
   (total junctions, gene-TE vs other, canonical/non-canonical split,
   repeat-flagged count, top families/classes).
 - `results/chimera_junction/qc/junction_qc_mqc.json` — a **junction-QC barplot** for the
   report: per sample, junction counts (and % of total junctions) by direction
   (`gene_to_te`/`te_to_gene` first, then the other classes), switchable between
   counts and % in the interactive plot.
-- `results/chimera_junction/qc/te_chimeras_mqc.json` — the **TE-chimeras barplot**: the
+- `results/chimera_junction/qc/te_gene_chimeras_mqc.json` — the **Gene-TE chimeras barplot**: the
   gene↔TE subset on its own (`gene_to_te` vs `te_to_gene`, counts and % of
   total junctions), the last chimera view in the report.
 
