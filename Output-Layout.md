@@ -58,7 +58,7 @@ results/
 │   ├── qc/pca_{pca_transform}_mqc.json              #   sample-QC PCA (custom content)
 │   ├── qc/heatmap_{pca_transform}_mqc.json          #   sample-QC distance heatmap
 │   └── igv/{sample}_junctions.bed                   #   IGV track (if write_igv_bed)
-├── chimera_assembly/                               # only if chimera.assembly.enabled (default: false):
+├── chimera_assembly/                               # only if chimera.assembly.enabled (default: true):
 │   ├── star/{sample}_Aligned.sortedByCoord.out.bam  #   NOTE: a second, dedicated STAR pass
 │   │                                                #   (--outSAMstrandField intronMotif); not the
 │   │                                                #   main alignment -- budget disk accordingly

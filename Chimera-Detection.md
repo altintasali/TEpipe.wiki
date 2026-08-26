@@ -8,7 +8,7 @@
 Gene-TE chimeras are detected by two independent, complementary methods:
 **chimera.junction** (STAR chimeric-junction reads, on by default — the
 original screen, detailed below) and **chimera.assembly** (StringTie
-transcript-structure evidence, off by default — see
+transcript-structure evidence, also on by default — see
 [The chimera-assembly screen](#the-chimera-assembly-screen)). The junction
 screen only sees reads STAR can't explain as one linear alignment; a TE that
 splices into a gene via an ordinary, canonical, nearby intron aligns as a
@@ -269,7 +269,7 @@ gene_strand_match: yes              (forward-stranded library)
 
 ## The chimera-assembly screen
 
-Off by default (`chimera.assembly.enabled: true` to turn on). Complements the
+On by default (`chimera.assembly.enabled: false` to skip it). Complements the
 junction screen above rather than replacing it: STAR only flags a junction as
 chimeric when a read can't be explained by one linear (possibly spliced)
 alignment, so a TE that splices into a gene via an ordinary, canonical,
