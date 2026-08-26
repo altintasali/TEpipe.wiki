@@ -55,9 +55,21 @@ carry the full gene+TE sets (`gene:ENSG1,ENSG2|te:AluJb_3`) — check those
 before trusting a single label at multi-copy or nested-TE loci. The
 per-sample QC table reports the count as `ambiguous_direction`.
 
+### What `te_id` refers to
+
+`te_id` is the **individual TE insertion** (`L1PA2_dup1` — the TE GTF's
+`transcript_id`), not the subfamily. Three levels are reported, and they
+are genuinely different:
+
+| column | example | level |
+|---|---|---|
+| `te_id` | `L1PA2_dup1` | the specific insertion — joinable with TElocal |
+| `te_subfamily` | `L1PA2` | the level **TEcount** reports, for cross-referencing |
+| `te_family` | `L1` | the family |
+
 Columns include the breakpoint coordinates/strands, STAR junction type and
 whether it is canonical (GT/AG), the number of supporting reads, the donor/
-acceptor overlap hits, the gene and TE ids (+ family/class), a `chimera_type`
+acceptor overlap hits, the gene and TE ids (+ subfamily/family/class), a `chimera_type`
 label for gene-TE events (`te_initiated` / `te_terminated` / `te_exonized`,
 from the gene's strand and the TE's position relative to it), an antisense
 flag, and the strandedness-derived `gene_strand_match` above.
