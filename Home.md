@@ -31,3 +31,4 @@ and how each pipeline stage actually works.
 ## Reference
 
 - [Output Layout](Output-Layout) — the full `results/` directory tree
+- [Full Pipeline Flowchart](Full-Pipeline-Flowchart) — every rule and dependency (the README has a simplified version)
