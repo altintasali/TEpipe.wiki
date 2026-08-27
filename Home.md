@@ -11,6 +11,10 @@ the main repo's [README](https://github.com/altintasali/TEtranscripts-pipe#quick
 wiki holds the reference-depth detail: every config key, every output file,
 and how each pipeline stage actually works.
 
+## Start here
+
+- [Interpreting Your Results](Interpreting-Your-Results) — which layers are independent evidence, the confidence ladder, what to open first
+
 ## Configuration & running
 
 - [Configuration Reference](Configuration-Reference) — every `input/config.yaml` and `input/samples.csv` key
@@ -27,6 +31,7 @@ and how each pipeline stage actually works.
 - [TEcounts Sample-QC](TEcounts-Sample-QC) — the PCA/clustering view and summary barplots
 - [TElocal](TElocal) — locus-level TE quantification, setup, and locus coordinates
 - [Chimera Detection](Chimera-Detection) — the junction and assembly gene-TE chimera screens
+- [Interpreting Your Results](Interpreting-Your-Results) — reading the report once every stage has run
 
 ## Reference
 

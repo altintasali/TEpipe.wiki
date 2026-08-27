@@ -14,7 +14,11 @@ results/
 ├── star_pass1/{sample}_SJ.out.tab                  # only if star.two_pass: cohort:
 │                                                    #   per-sample pass-1 junctions (BAM-less)
 ├── star_pass1/merged_SJ.out.tab                    #   pooled/filtered novel junctions
-├── reference/annotation.{genePred,bed12}           # generated RSeQC gene model (BED12)
+├── reference/                                      # generated annotation tracks:
+│   ├── annotation.{genePred,bed12}                 #   RSeQC gene model (BED12)
+│   ├── genes.bed                                   #   only if a chimera screen is enabled:
+│   ├── exons.bed                                   #     BED6 tracks the breakpoint tests
+│   └── te.bed                                      #     run against (see below)
 ├── star/{sample}_Aligned.out.bam                   # unsorted, fed to TEcount
 ├── star/{sample}_Aligned.sortedByCoord.out.bam(.bai)   # for RSeQC/QC
 ├── rseqc/{sample}_infer_experiment.txt             # raw RSeQC report
@@ -50,10 +54,14 @@ results/
 │   ├── telocal_index.pkl.gz                         #   shared TElocal interval index (if telocal.enabled)
 │   ├── all_events.tsv.gz                            #   merged event catalog
 │   ├── te-gene-chimeras.tsv.gz                      #   merged gene<->TE events only
+│   ├── chimera_evidence.tsv.gz                      #   UNIFIED: one row per (gene, TE insertion)
+│   │                                                #   pair, both screens joined + confidence tier
 │   ├── counts_matrix.tsv.gz                         #   events x samples (if write_counts_matrix)
 │   ├── qc/{sample}_junction_qc.tsv.gz               #   per-sample junction summary
 │   ├── qc/junction_qc_mqc.json                      #   junction barplot by direction
 │   ├── qc/te_gene_chimeras_mqc.json                 #   gene-TE chimeras barplot
+│   ├── qc/canonical_rate_mqc.json                   #   canonical rate by direction barplot
+│   ├── qc/junction_highlights_mqc.json              #   "what to look at" + ranked candidates
 │   ├── qc/{pca_transform}_counts.tsv.gz             #   QC-view transformed matrix
 │   ├── qc/pca_{pca_transform}_mqc.json              #   sample-QC PCA (custom content)
 │   ├── qc/heatmap_{pca_transform}_mqc.json          #   sample-QC distance heatmap
@@ -76,8 +84,34 @@ results/
 └── pipeline_info/
     ├── benchmarks/<rule>/...                       # per-rule CPU/RSS usage (-> MultiQC)
     ├── benchmark_summary_mqc.json                  # "Resource usage" table (see below)
+    ├── evidence_overview_mqc.json                  # "Start here" report section
     └── logs/<rule>/...                             # per-rule stdout/stderr
 ```
+
+## Annotation tracks under `results/reference/`
+
+These are generated once from your GTFs and are useful on their own — all are
+plain, uncompressed BED so `bedtools` and IGV can read them directly.
+
+| File | Format | One row per | Name column |
+|---|---|---|---|
+| `annotation.bed12` | BED12 | transcript | transcript id |
+| `genes.bed` | BED6 | gene body (min–max over all its GTF features) | `gene_id` |
+| `exons.bed` | BED6 | exon | the exon's `gene_id` |
+| `te.bed` | BED9 | **TE insertion** | `transcript_id` (e.g. `L1PA2_dup1`) |
+
+`genes.bed`, `exons.bed` and `te.bed` are built whenever either chimera screen
+is enabled; they are what the breakpoint and exon-overlap tests are run
+against. `annotation.bed12` is built only when RSeQC strandedness
+auto-detection needs it.
+
+`te.bed` extends BED6 with three extra columns — `family`, `class`,
+`subfamily` (columns 7, 8, 9) — so a locus can be filtered by TE class without
+a second lookup. Note the name/subfamily split, which mirrors the TE GTF's own
+convention: **column 4 is the individual insertion** and joins against TElocal
+rows and the chimera screens' `te_id`, while **column 9 is the subfamily** and
+joins against TEcount rows. See [TElocal](TElocal) for the subfamily-vs-locus
+distinction.
 
 Everything under `input/` (your sample sheet, config, and reference fasta/GTF
 files) is supplied by you; everything under `results/` (the index, gene model,

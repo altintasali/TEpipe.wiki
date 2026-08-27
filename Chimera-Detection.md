@@ -17,6 +17,12 @@ specifically to catch that case instead. A candidate found by both is
 cross-referenced — see
 `results/chimera_assembly/candidates_with_junction_evidence.tsv.gz`.
 
+**If you only want one file**, read
+`results/chimera_junction/chimera_evidence.tsv.gz` — see
+[The unified evidence table](#the-unified-evidence-table) at the bottom of
+this page. For how to weigh these outputs against each other, see
+[Interpreting Your Results](Interpreting-Your-Results).
+
 ## The chimera-junction screen
 
 On by default (`chimera.junction.enabled: true`); set it to `false` to opt
@@ -405,3 +411,55 @@ downstream. Output:
   candidate's TE-overlapping exon (not the whole transcript), colored by
   `chimera_type`, for loading alongside `chimera.junction`'s own IGV track
   (`chimera.assembly.outputs.write_igv_bed: true`, default `false`).
+
+## The unified evidence table
+
+The two screens key their output differently — junction rows are
+**breakpoint**-keyed (many rows per locus) and assembly rows are
+**transcript**-keyed — so neither file reads as "the candidate list", and
+comparing them by eye means doing a join by hand.
+
+`results/chimera_junction/chimera_evidence.tsv.gz` is that join, done once:
+**one row per `(gene_id, te_id)` pair**, where `te_id` is the individual TE
+insertion (`L1PA2_dup1`), not the subfamily. Both screens must implicate the
+*same copy* to count as agreeing.
+
+It is written whenever `chimera.junction` is enabled; the assembly columns
+are filled in when `chimera.assembly` is also on, and `found_by` records
+which screens saw each pair (`junction` / `assembly` / `both`).
+
+| Column | Meaning |
+|---|---|
+| `found_by` | `junction`, `assembly`, or `both` |
+| `confidence_tier` | 2–6, see below |
+| `junction_events` / `junction_reads` | how many breakpoints collapsed into this row, and their summed reads |
+| `junction_max_samples` | the best replicate support among those events |
+| `junction_canonical` | `yes` if **any** event carried a splice motif |
+| `telocal_active` | `yes`/`no` if TElocal ran, `.` if it did not |
+| `assembly_transcripts` | how many assembled transcripts hit this pair |
+| `assembly_transcript_ids` | which ones, for going back to `candidates.tsv.gz` |
+
+The tier is the **highest** level a pair reaches:
+
+| Tier | Reached when |
+|---|---|
+| 2 | a gene-TE call exists at all (the floor) |
+| 3 | at least one junction is `canonical` |
+| 4 | seen in more than one sample |
+| 5 | TElocal independently finds that TE locus expressed |
+| 6 | called by **both** screens |
+
+Read depth is deliberately **not** part of the ladder — it is the metric
+artifacts inflate most, so a 999-read bare call stays at tier 2. Reads are
+still reported, for ranking within a tier.
+
+Rows are written best-first, so `zcat chimera_evidence.tsv.gz | head` is a
+usable triage step on its own. The table is strictly coarser than its
+sources: to see the individual breakpoints or transcripts behind a row, go
+back to `te-gene-chimeras.tsv.gz` / `candidates.tsv.gz` with the same pair.
+
+The MultiQC report's **Chimera → What to look at** and **Chimera (assembly)
+→ What to look at** sections apply the same reasoning to rank this run's top
+candidates inline, and the report's **Start here** section says which
+evidence layers were actually available. See
+[Interpreting Your Results](Interpreting-Your-Results).
