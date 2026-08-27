@@ -412,6 +412,30 @@ downstream. Output:
   `chimera_type`, for loading alongside `chimera.junction`'s own IGV track
   (`chimera.assembly.outputs.write_igv_bed: true`, default `false`).
 
+## TElocal evidence on a junction
+
+When `telocal` is enabled, each gene↔TE junction is annotated with whether
+the TE locus at the breakpoint is actually expressed
+(`telocal_count`, `telocal_locus`, `telocal_active`). That is independent
+support for the TE side being real rather than a mapping artifact, and it is
+tier 5 of the confidence ladder.
+
+The join is positional: the breakpoint is looked up against an interval index
+of the TElocal loci. Building that index needs each locus's coordinates —
+and **a TElocal cntTable key does not generally contain them.** The key is
+`transcript_id:gene_id:family_id:class_id`; only when the TE GTF's
+`transcript_id` is itself a coordinate string (the mghlab prebuilt
+annotations, `chr1:564318:564741(L1PA2:+)`) can coordinates be recovered from
+it. An rmsk-derived GTF naming insertions `L1PA2_dup1` — the common case, and
+what the auto-built index produces — yields keys with no coordinates at all.
+
+So coordinates come from `results/telocal/telocal_locations.bed`, whose
+`name` column is exactly the cntTable key. If none of the cntTable keys can
+be placed, the run **fails** rather than producing an empty index that would
+silently mark every locus unexpressed. The usual cause is a
+`telocal.locind` built from a different TE annotation than `ref.te_gtf` —
+both must describe the same insertions, since that key is the join.
+
 ## The unified evidence table
 
 The two screens key their output differently — junction rows are
