@@ -144,9 +144,10 @@ purpose.
 
 ## What to open, in order
 
-1. **QC first.** FastQC, STAR alignment rates, and the strandedness call
-   (RSeQC). A wrong strandedness call silently distorts every count
-   downstream — check it before trusting anything else. See
+1. **QC first.** FastQC, STAR alignment rates, then the **Strandedness
+   check** table — it flags any sample whose sample sheet disagrees with what
+   RSeQC infers. A wrong strandedness silently distorts every count
+   downstream, so confirm it before trusting anything else. See
    [Strandedness and STAR 2-pass](Strandedness-and-STAR-2-pass).
 2. **Sample QC.** The PCA and sample-distance heatmap. If replicates do not
    group, fix that before interpreting any individual feature.

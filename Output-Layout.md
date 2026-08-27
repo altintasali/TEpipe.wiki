@@ -23,6 +23,7 @@ results/
 ├── star/{sample}_Aligned.sortedByCoord.out.bam(.bai)   # for RSeQC/QC
 ├── rseqc/{sample}_infer_experiment.txt             # raw RSeQC report
 ├── rseqc/{sample}_strandedness.txt                 # resolved no/forward/reverse
+├── rseqc/strandedness_check_mqc.json               # declared vs inferred, mismatches flagged
 ├── tecount/{sample}.cntTable                       # per-sample gene+TE counts
 ├── tecount/counts_matrix.tsv                       # feature x samples (if tetranscripts.qc.enabled)
 ├── tecount/qc/{pca_transform}_counts.tsv           #   QC-view transformed matrix
