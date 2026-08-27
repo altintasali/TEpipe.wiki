@@ -16,6 +16,7 @@ results/
 ├── star_pass1/merged_SJ.out.tab                    #   pooled/filtered novel junctions
 ├── reference/                                      # generated annotation tracks:
 │   ├── annotation.{genePred,bed12}                 #   RSeQC gene model (BED12)
+│   ├── gene_id_to_name.tsv.gz                      #   gene_id -> gene_name lookup
 │   ├── genes.bed                                   #   only if a chimera screen is enabled:
 │   ├── exons.bed                                   #     BED6 tracks the breakpoint tests
 │   └── te.bed                                      #     run against (see below)
@@ -105,6 +106,37 @@ plain, uncompressed BED so `bedtools` and IGV can read them directly.
 is enabled; they are what the breakpoint and exon-overlap tests are run
 against. `annotation.bed12` is built only when RSeQC strandedness
 auto-detection needs it.
+
+## Gene symbols
+
+Every table this pipeline writes is keyed by **`gene_id`** — that is what
+TEcount and TElocal report, and what all the joins depend on. With an
+Ensembl or GENCODE annotation that means accessions (`ENSMUSG…`) and no
+readable symbol anywhere.
+
+`results/reference/gene_id_to_name.tsv.gz` is the lookup: two columns,
+`gene_id` and `gene_name`, one row per gene, extracted once from your GTF.
+Join it against anything — a counts matrix, a chimera table, a DESeq2
+result:
+
+```r
+m   <- read.delim("results/tecount/counts_matrix.tsv", row.names = 1)
+sym <- read.delim("results/reference/gene_id_to_name.tsv.gz", row.names = 1)
+rownames(m) <- ifelse(rownames(m) %in% rownames(sym),
+                      sym[rownames(m), 1], rownames(m))
+```
+
+`gene_name` is **never blank** — a gene with no `gene_name` attribute falls
+back to its `gene_id`, so a join never drops rows or produces unlabelled
+points in a plot. If the GTF has no `gene_name` attributes at all (UCSC-style
+files, where `gene_id` is already the symbol) the log says so, since a lookup
+that is silently a no-op is worse than a noisy one.
+
+This is a sidecar rather than an extra column on the counts matrices on
+purpose: those are read with `read.delim(..., row.names = 1)` and coerced
+with `as.matrix`, so a character column in the middle would turn the whole
+matrix character and break DESeq2 — and on the default `feature_class: TE`
+they hold no gene rows at all.
 
 `te.bed` extends BED6 with three extra columns — `family`, `class`,
 `subfamily` (columns 7, 8, 9) — so a locus can be filtered by TE class without
