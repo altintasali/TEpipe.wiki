@@ -57,6 +57,24 @@ unmodified builder if ever needed.
 
 Set `telocal.enabled: false` to skip locus-level quantification entirely.
 
+## Subfamily vs locus
+
+TEcount and TElocal report at two different levels of the same hierarchy:
+
+```
+  subfamily  L1PA2          <- ONE TEcount row: all copies pooled
+     |
+     +-- L1PA2_dup1   chr1:1,000-7,200      <- one TElocal row each
+     +-- L1PA2_dup2   chr4:88,100-94,300
+     +-- L1PA2_dup3   chrX:2,410-8,600
+```
+
+So a subfamily that looks uniformly expressed in TEcount may turn out to be
+one or two highly-expressed copies in TElocal, with the rest silent -- which
+is the whole reason to run both. The chimera screens' `te_id` is the
+insertion-level key, so it joins directly against TElocal rows; their
+`te_subfamily` column joins against TEcount rows.
+
 ## Locus coordinates
 
 TElocal's cntTables key TE rows by

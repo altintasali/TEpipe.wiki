@@ -43,6 +43,43 @@ buckets also collect **circRNA back-splices**, read-through transcripts,
 and PCR/ligation chimeras. Only `gene_to_te` / `te_to_gene` are gene-TE
 chimeras.
 
+### How a breakpoint is matched to a feature
+
+STAR does **not** report the last/first base of the aligned segment. It
+reports the neighbouring **intron** base: column 2 is the first base of the
+donor's intron, column 5 the last base of the acceptor's intron. The feature
+edge is therefore always one step *inward* from the number in the file:
+
+```
+              DONOR SIDE (5' half)                    ACCEPTOR SIDE (3' half)
+        -- exon --| intron - - - - - - - - - - - intron |-- exon --
+
+ base:  999  1000 | 1001  1002              1999  2000 | 2001  2002
+      +-----+-----+                                    +-----+-----+
+      | ... |  E  |                                    |  S  | ... |
+      +-----+-----+                                    +-----+-----+
+              ^     ^                              ^     ^
+              |     |                              |     |
+     exon ENDS|     |STAR reports 1001    STAR reports   |exon STARTS
+        at 1000     |(FIRST base of       2000 (LAST     at 2001
+                    | the intron)         base of intron)
+```
+
+So the parser tests base `bp-1` for a donor and `bp+1` for an acceptor --
+and that flips on the minus strand, where the transcript runs the other way:
+
+```
+   + strand:   exon --->| intron            intron |<--- exon
+               donor tests bp-1             acceptor tests bp+1
+
+   - strand:   intron |<--- exon            exon --->| intron
+               donor tests bp+1             acceptor tests bp-1
+```
+
+`breakpoint_tolerance` widens the window around that base. It exists for
+genuine annotation-convention slack, **not** to absorb coordinate error --
+a breakpoint sitting exactly on a feature edge resolves at tolerance `0`.
+
 ### When the classification is ambiguous
 
 A single breakpoint can overlap **both** a gene exon and a TE — TEs sit
@@ -67,12 +104,65 @@ are genuinely different:
 | `te_subfamily` | `L1PA2` | the level **TEcount** reports, for cross-referencing |
 | `te_family` | `L1` | the family |
 
+The three are nested, and the TE GTF stores them in different attributes:
+
+```
+  class     LINE                          <- class_id
+    |
+    +-- family     L1                     <- family_id
+          |
+          +-- subfamily  L1PA2            <- gene_id        (TEcount's row)
+                |
+                +-- insertion  L1PA2_dup1   chr1:1,000-7,200   <- transcript_id
+                +-- insertion  L1PA2_dup2   chr4:88,100-94,300
+                +-- insertion  L1PA2_dup3   chrX:2,410-8,600
+```
+
+`te.bed` is built per **insertion**. That distinction is not cosmetic --
+keying it by subfamily instead (taking min-start/max-end across every copy)
+collapses a whole family of scattered insertions into one interval:
+
+```
+  per subfamily (WRONG):   chr1 |==========================| one 192 Mb interval
+                                 ^dup1                ^dup2
+                                 every breakpoint in between "hits L1PA2"
+
+  per insertion (CORRECT): chr1 |=|                    |=|  ~6 kb each
+                                dup1                  dup2
+```
+
+With the collapsed version the breakpoint-overlap test cannot fail, so
+essentially every junction is called a TE hit. Measured on a real GRCm38
+rmsk annotation, the worst such interval spanned 192,359,570 bp.
+
 Columns include the breakpoint coordinates/strands, STAR junction type and
 whether it is canonical (GT/AG), the number of supporting reads, the donor/
 acceptor overlap hits, the gene and TE ids (+ subfamily/family/class), a `chimera_type`
 label for gene-TE events (`te_initiated` / `te_terminated` / `te_exonized`,
 from the gene's strand and the TE's position relative to it), an antisense
 flag, and the strandedness-derived `gene_strand_match` above.
+
+**`chimera_type`** is read off the TE's position relative to the gene, along
+the direction of transcription -- so the labels mirror on the minus strand:
+
+```
+  + strand gene   (transcription --->)
+
+     [TE]        +--------- gene ---------+        [TE]
+      ^                      ^                       ^
+  te_initiated          te_exonized            te_terminated
+  TE before the TSS     TE inside the body     TE past the 3' end
+
+  - strand gene   (transcription <---)
+
+     [TE]        +--------- gene ---------+        [TE]
+      ^                      ^                       ^
+  te_terminated         te_exonized            te_initiated
+```
+
+Only assigned for gene<->TE events whose two breakpoints are on the **same
+chromosome**; a trans event gets `.`, since "upstream" has no meaning across
+two chromosomes.
 
 **Reading the table.** When a breakpoint overlaps several genes or several TE
 copies, the reported `gene_id` / `te_id` (and the `chimera_type` derived from
