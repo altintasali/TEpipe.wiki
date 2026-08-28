@@ -1,5 +1,22 @@
 # Chimera Detection
 
+## What the two screens are called
+
+The thing both screens look for is a **gene-TE chimeric transcript**. They
+differ only in the evidence they use, and the MultiQC report names them that
+way — "chimera" and "junction" on their own said nothing about the
+difference:
+
+| Report section | Screen | Evidence |
+|---|---|---|
+| **Gene-TE chimeras: read evidence** | `chimera.junction` | STAR chimeric reads — reads that cannot be explained by one linear alignment |
+| **Gene-TE chimeras: transcript evidence** | `chimera.assembly` | StringTie transcript structure — an assembled transcript whose exons overlap a TE |
+
+Config keys, rule names and output paths keep their existing
+`chimera.junction` / `chimera.assembly` and `results/chimera_junction/`
+names — only the report's section labels changed, so nothing you have
+scripted against those paths breaks.
+
 > **Experimental.** Both stages below are newer additions to the pipeline —
 > classification and the sample-QC views may still change between releases.
 > Use them for exploration and validate the output before relying on it for
@@ -490,8 +507,8 @@ usable triage step on its own. The table is strictly coarser than its
 sources: to see the individual breakpoints or transcripts behind a row, go
 back to `te-gene-chimeras.tsv.gz` / `candidates.tsv.gz` with the same pair.
 
-The MultiQC report's **Chimera → What to look at** and **Chimera (assembly)
-→ What to look at** sections apply the same reasoning to rank this run's top
-candidates inline, and the report's **Start here** section says which
-evidence layers were actually available. See
+The MultiQC report's **Gene-TE chimeras: read evidence → What to look at** and
+**Gene-TE chimeras: transcript evidence → What to look at** sections apply the same reasoning to rank this
+run's top candidates inline, and the report's **Start here** section says
+which evidence layers were actually available. See
 [Interpreting Your Results](Interpreting-Your-Results).

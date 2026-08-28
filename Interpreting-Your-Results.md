@@ -91,8 +91,8 @@ the intersection is stronger than either:
 So: **absence in one screen is not evidence against a candidate.** Presence
 in both is the strongest evidence the pipeline produces, and it is exactly
 what `results/chimera_assembly/candidates_with_junction_evidence.tsv.gz`
-records (and what the assembly screen's *What to look at* section marks with
-a star).
+records (and what the transcript-evidence screen's *What to look at* section
+marks with a star).
 
 ## The confidence ladder
 
@@ -161,10 +161,10 @@ purpose.
    group, fix that before interpreting any individual feature.
 3. **Expression.** TEcount for which subfamilies move; TElocal for which
    copy is responsible. See [TEcounts Sample-QC](TEcounts-Sample-QC).
-4. **Chimera → What to look at.** The ranked gene-TE junctions, not the raw
+4. **Gene-TE chimeras: read evidence → What to look at.** The ranked gene-TE candidates, not the raw
    catalog.
-5. **Chimera (assembly) → What to look at.** Prefer candidates marked
-   junction-confirmed.
+5. **Gene-TE chimeras: transcript evidence → What to look at.** Prefer candidates the read-evidence screen
+   also found.
 6. **Differential results.** `results/tetranscripts/` — only when the sample
    sheet has a `condition` column. These are *not* rendered in the report.
    See [Automatic Differential Analysis](Automatic-Differential-Analysis).
