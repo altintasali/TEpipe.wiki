@@ -13,7 +13,8 @@ and how each pipeline stage actually works.
 
 ## Start here
 
-- [Interpreting Your Results](Interpreting-Your-Results) — which layers are independent evidence, the confidence ladder, what to open first
+- [Interpreting Your Results](Interpreting-Your-Results) — which layers are independent evidence, what to open first
+- [Confidence Tiers](Confidence-Tiers) — what `confidence_tier` 1-4 means, and how to cut a candidate list down
 
 ## Configuration & running
 
@@ -31,6 +32,7 @@ and how each pipeline stage actually works.
 - [TEcounts Sample-QC](TEcounts-Sample-QC) — the PCA/clustering view and summary barplots
 - [TElocal](TElocal) — locus-level TE quantification, setup, and locus coordinates
 - [Chimera Detection](Chimera-Detection) — the junction and assembly gene-TE chimera screens
+- [Confidence Tiers](Confidence-Tiers) — scoring a gene-TE candidate, and what does not count as evidence
 - [Interpreting Your Results](Interpreting-Your-Results) — reading the report once every stage has run
 
 ## Reference

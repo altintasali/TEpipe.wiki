@@ -107,28 +107,15 @@ From weakest to strongest, for a gene-TE chimera candidate:
 | 4 | Found by **both screens** | Two methods with opposite blind spots agree |
 
 Tier 3 is the single biggest jump, and it is where most triage should start.
+See [Confidence Tiers](Confidence-Tiers) for the diagram, the reasoning
+behind the ordering, and how to filter down to a defensible list.
 
-### What is deliberately *not* on the ladder
-
-**Read depth.** The metric artifacts inflate most — a hot PCR chimera is
-often the deepest event in a run.
-
-**`telocal_active` — whether the TE locus is expressed.** This *was* a tier,
-above canonical, on the reasoning that independent evidence the TE is
-transcribed corroborates the chimera. Measured on a real 4-sample mouse run,
-it does the opposite:
-
-| | canonical rate |
-|---|---|
-| TE locus expressed (`telocal_count` > 10), n = 9,084 | **6.7%** |
-| TE locus quiet (≤ 10), n = 10,419 | **10.2%** |
-
-91% of gene-TE junctions had an expressed locus, so it discriminated almost
-nothing — and where the TE *was* expressed, junctions were **less** likely to
-carry a splice motif. That is mechanistically unsurprising: a highly
-expressed locus yields more reads, so more chances for template switching.
-`telocal_count`/`telocal_active` are still reported, and are genuinely useful
-context — but treat them as context, not as support.
+The full ladder, including the two signals deliberately left out of it and
+the measurements behind that decision, is on its own page:
+**[Confidence Tiers](Confidence-Tiers)**. The short version: read depth and
+`telocal_active` (whether the TE locus is expressed) are reported but never
+promote a pair — on a real run TE expression covered 91% of gene-TE
+junctions *and* was anti-correlated with the splice motif.
 
 A caution about tier 3 in practice: on real data only a small percentage of
 *all* chimeric junctions carry any motif (~5% in a real mouse run). That is

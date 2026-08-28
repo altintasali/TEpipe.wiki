@@ -479,8 +479,11 @@ still reported, for ranking within a tier.
 Neither is `telocal_active`. It was a tier until a real run showed it is
 near-universal (91% of gene-TE junctions) *and* anti-correlated with the
 splice motif — 6.7% canonical where the TE locus is expressed vs 10.2% where
-it is quiet. See
-[Interpreting Your Results](Interpreting-Your-Results#what-is-deliberately-not-on-the-ladder).
+it is quiet.
+
+**[Confidence Tiers](Confidence-Tiers)** has the full ladder as a diagram,
+why canonical outranks reproducibility, worked examples of reading a row,
+and how to filter down to a defensible candidate list.
 
 Rows are written best-first, so `zcat chimera_evidence.tsv.gz | head` is a
 usable triage step on its own. The table is strictly coarser than its
