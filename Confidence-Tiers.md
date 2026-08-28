@@ -24,8 +24,9 @@ they actually separate signal from artifact:
       |                  the junction screen (chimeric reads) and the
       |                  assembly screen (transcript structure) are blind
       |                  to opposite things -- see Chimera Detection. Both
-      |                  implicating the SAME insertion is the strongest
-      |                  statement this pipeline makes.
+      |                  implicating the SAME insertion is notable -- but
+      |                  read the measured caveat below before relying on
+      |                  it: this rung is the least established of the four.
       |
       |              ,--------------------------------------.
       |              |  3   A CANONICAL SPLICE MOTIF        |
@@ -88,6 +89,37 @@ transcribed corroborates the chimera. The measurement above is why it was
 removed. The reasoning was plausible, so the numbers are recorded here
 rather than just the conclusion.
 
+## Tier 4 is under review
+
+Measured on a real 4-sample mouse run, screen agreement did **not** behave
+like corroboration:
+
+| | measured |
+|---|---|
+| genes flagged by both screens | 3,124 |
+| ...also agreeing on the TE insertion | **127 (4.1%)** |
+| median TEs nominated per gene, each screen | 1 |
+| canonical rate among `both` pairs | 7.8% (background: 8.6%) |
+| `both` pairs seen in >1 sample | 6 of 129 (4.7%) |
+
+Two things follow. Screen agreement showed **no enrichment for splice
+motifs** — 10 observed against 11.1 expected by chance. And since each screen
+nominates about one TE per gene, agreeing on the same insertion ~4% of the
+time is close to what independent picking produces when a gene contains a few
+dozen TE insertions.
+
+The likely reason is that this join is at **`(gene, TE insertion)` locus
+level, not event level**. Both screens implicating the same locus does not
+mean they saw the same molecule: the junction screen found a non-colinear
+break there, the assembly screen built a transcript there, and those can be
+different things.
+
+The measurement that settles it is the number of TE insertions inside the
+genes both screens flag — if that is ~25, 4.1% is chance. Until then, treat
+tier 4 as *"two methods pointed at the same locus"* rather than *"one event
+confirmed twice"*, and note that a tier-3 pair with a splice motif and
+replicate support may well be the better candidate.
+
 ## Why canonical outranks reproducibility
 
 These two swapped places for a specific reason. Ask what each one rules out:
@@ -122,7 +154,8 @@ a junction in every sample does not rule it out. A splice motif does.
 
 - Row 1 is the best kind of call: both screens **and** a splice motif. That
   it appears in only one sample matters far less than either of those.
-- Row 2 is tier 4 on screen agreement alone. Still strong — but open it in
+- Row 2 is tier 4 on screen agreement alone, with no motif and one sample.
+  On the measurement above that is the weakest kind of tier 4 — open it in
   IGV before believing the breakpoint.
 - Row 3 is junction-only with a motif. A real candidate; the assembly screen
   being silent says nothing, since it cannot see non-colinear structures.
