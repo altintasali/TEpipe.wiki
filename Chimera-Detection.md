@@ -467,15 +467,20 @@ The tier is the **highest** level a pair reaches:
 
 | Tier | Reached when |
 |---|---|
-| 2 | a gene-TE call exists at all (the floor) |
+| 1 | a gene-TE call exists at all (the floor) |
+| 2 | seen in more than one sample |
 | 3 | at least one junction is `canonical` |
-| 4 | seen in more than one sample |
-| 5 | TElocal independently finds that TE locus expressed |
-| 6 | called by **both** screens |
+| 4 | called by **both** screens |
 
 Read depth is deliberately **not** part of the ladder — it is the metric
-artifacts inflate most, so a 999-read bare call stays at tier 2. Reads are
+artifacts inflate most, so a 999-read bare call stays at tier 1. Reads are
 still reported, for ranking within a tier.
+
+Neither is `telocal_active`. It was a tier until a real run showed it is
+near-universal (91% of gene-TE junctions) *and* anti-correlated with the
+splice motif — 6.7% canonical where the TE locus is expressed vs 10.2% where
+it is quiet. See
+[Interpreting Your Results](Interpreting-Your-Results#what-is-deliberately-not-on-the-ladder).
 
 Rows are written best-first, so `zcat chimera_evidence.tsv.gz | head` is a
 usable triage step on its own. The table is strictly coarser than its

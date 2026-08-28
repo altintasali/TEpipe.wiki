@@ -100,14 +100,35 @@ From weakest to strongest, for a gene-TE chimera candidate:
 
 | Tier | What you have | How much to trust it |
 |---|---|---|
-| 1 | A row in `all_events.tsv.gz` | Nothing yet — this is the raw catalog, mostly non-gene-TE and mostly artifact |
-| 2 | A row in `te-gene-chimeras.tsv.gz` | A gene-TE call was made; direction may still be ambiguous |
+| — | A row in `all_events.tsv.gz` | Nothing yet — this is the raw catalog, mostly non-gene-TE and mostly artifact |
+| 1 | A gene-TE call (`te-gene-chimeras.tsv.gz`) | The floor; direction may still be ambiguous |
+| 2 | Seen in **multiple samples** | Reproducible, so not a one-library accident — but a sequence-driven template switch recurs across libraries too, so this is weaker than it looks |
 | 3 | `canonical: yes` | A recognised splice motif. Real introns are ~100% canonical; template-switching, ligation and PCR chimeras carry none |
-| 4 | Seen in **multiple samples** | Reproducible, so not a one-library accident |
-| 5 | `telocal_active: yes` | The TE locus is independently expressed, so the TE side is not a mapping artifact |
-| 6 | Found by **both screens** | Two methods with opposite blind spots agree |
+| 4 | Found by **both screens** | Two methods with opposite blind spots agree |
 
 Tier 3 is the single biggest jump, and it is where most triage should start.
+
+### What is deliberately *not* on the ladder
+
+**Read depth.** The metric artifacts inflate most — a hot PCR chimera is
+often the deepest event in a run.
+
+**`telocal_active` — whether the TE locus is expressed.** This *was* a tier,
+above canonical, on the reasoning that independent evidence the TE is
+transcribed corroborates the chimera. Measured on a real 4-sample mouse run,
+it does the opposite:
+
+| | canonical rate |
+|---|---|
+| TE locus expressed (`telocal_count` > 10), n = 9,084 | **6.7%** |
+| TE locus quiet (≤ 10), n = 10,419 | **10.2%** |
+
+91% of gene-TE junctions had an expressed locus, so it discriminated almost
+nothing — and where the TE *was* expressed, junctions were **less** likely to
+carry a splice motif. That is mechanistically unsurprising: a highly
+expressed locus yields more reads, so more chances for template switching.
+`telocal_count`/`telocal_active` are still reported, and are genuinely useful
+context — but treat them as context, not as support.
 
 A caution about tier 3 in practice: on real data only a small percentage of
 *all* chimeric junctions carry any motif (~5% in a real mouse run). That is
@@ -175,8 +196,11 @@ of that ratio is the donor side, not the gene-TE relationship. Compare it to
 `gene_to_gene` instead — see the table above.
 
 **"This candidate has 900 reads, it must be real."** Depth is the weakest
-signal here. Check `canonical`, replicate support, and `telocal_active`
-first.
+signal here. Check `canonical` and replicate support first.
+
+**"The TE is expressed, so the chimera is real."** No — see the table above.
+An expressed TE locus is the common case, and its junctions are slightly
+*less* likely to carry a splice motif.
 
 **"The assembly screen didn't find it, so it's not real."** The screens have
 opposite blind spots by construction. Absence in one says nothing.
