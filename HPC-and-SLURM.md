@@ -26,5 +26,5 @@ overrides are also possible, e.g.
 conda env, so make sure it's visible from the compute nodes — if nodes can't
 read your home dir, install on shared storage
 (`conda env create -p /shared/path/env`, or
-`./workflow/scripts/install-env.sh -o /shared/software/tetranscripts-pipe-env`)
+`./workflow/scripts/install-env.sh -o /shared/software/tepipe-env`)
 and put its `bin` directory on the nodes' `PATH`.

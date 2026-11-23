@@ -1,4 +1,4 @@
-# TEtranscripts-pipe wiki
+# TEpipe wiki
 
 A Snakemake workflow that quantifies genes **and** transposable elements
 (TEs) from RNA-seq data with
@@ -6,7 +6,7 @@ A Snakemake workflow that quantifies genes **and** transposable elements
 aligning with STAR and auto-detecting library strandedness via RSeQC.
 
 For installing the environment and running your first analysis, start with
-the main repo's [README](https://github.com/altintasali/TEtranscripts-pipe#quick-start)
+the main repo's [README](https://github.com/altintasali/TEpipe#quick-start)
 — **Quick start** gets you from a fresh clone to a finished test run. This
 wiki holds the reference-depth detail: every config key, every output file,
 and how each pipeline stage actually works.
