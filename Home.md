@@ -19,7 +19,7 @@ and how each pipeline stage actually works.
 ## Configuration & running
 
 - [Configuration Reference](Configuration-Reference) — every `input/config.yaml` and `input/samples.csv` key
-- [Command-Line Interface](Command-Line-Interface) — the `tetranscripts-pipe` CLI wrapper
+- [Command-Line Interface](Command-Line-Interface) — the `tepipe` CLI wrapper
 - [Running the Pipeline](Running-the-Pipeline) — the test profile, partial targets, resuming after a failure
 - [HPC and SLURM](HPC-and-SLURM) — the bundled SLURM profile, per-rule resource overrides
 - [Resource Usage and Reports](Resource-Usage-and-Reports) — benchmarks, the MultiQC resource table, `--report`

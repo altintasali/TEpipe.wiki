@@ -7,8 +7,8 @@ so the workflow itself is unchanged. Run it with the project's Python (the
 env ships PyYAML):
 
 ```bash
-python workflow/scripts/tetranscripts-pipe --version   # echoes the release from VERSION
-python workflow/scripts/tetranscripts-pipe --help      # lists the subcommands
+python workflow/scripts/tepipe --version   # echoes the release from VERSION
+python workflow/scripts/tepipe --help      # lists the subcommands
 ```
 
 Three subcommands:
@@ -32,13 +32,13 @@ Three subcommands:
   and the sample sheet from `--reads` when missing, then runs snakemake:
 
   ```bash
-  python workflow/scripts/tetranscripts-pipe run \
+  python workflow/scripts/tepipe run \
     --reads /data/fastq \
     --fasta /refs/genome.fa --gtf /refs/genome.gtf --te-gtf /refs/TE_curated.gtf \
     --cores 32
 
-  python workflow/scripts/tetranscripts-pipe run --dry-run --reads /data/fastq   # just print the plan
-  python workflow/scripts/tetranscripts-pipe run --profile workflow/profiles/slurm --cores 64
+  python workflow/scripts/tepipe run --dry-run --reads /data/fastq   # just print the plan
+  python workflow/scripts/tepipe run --profile workflow/profiles/slurm --cores 64
   ```
 
   An existing `input/config.yaml`/`input/samples.csv` is used as-is, so your
@@ -51,7 +51,7 @@ Three subcommands:
   from the config (resolved repo-root-relative, exactly like snakemake does):
 
   ```bash
-  python workflow/scripts/tetranscripts-pipe run --config input/config.yaml --cores 32
+  python workflow/scripts/tepipe run --config input/config.yaml --cores 32
   ```
 
   Relative paths inside a config always resolve against the repo checkout that
@@ -61,8 +61,8 @@ Three subcommands:
   an analysis working copy:
 
   ```bash
-  python /software/TEtranscripts-pipe/workflow/scripts/tetranscripts-pipe \
-    run --config /data/projects/rnaseq/TEtranscripts-pipe/input/config.yaml --cores 32
+  python /software/TEpipe/workflow/scripts/tepipe \
+    run --config /data/projects/rnaseq/TEpipe/input/config.yaml --cores 32
   ```
 
   `--samplesheet` still takes precedence for the CLI's own existence check, but
