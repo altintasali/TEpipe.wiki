@@ -1,8 +1,8 @@
 # TEcounts Sample-QC
 
 On by default (`tetranscripts.qc.enabled: true`), the per-sample TEcount
-tables (`results/tecount/{sample}.cntTable`) are merged into a feature x
-sample counts matrix (`results/tecount/counts_matrix.tsv`) and a sample-QC
+tables (`results/tecount/{sample}.cntTable.gz`) are merged into a feature x
+sample counts matrix (`results/tecount/counts_matrix.tsv.gz`) and a sample-QC
 view is produced with DESeq2 (nf-core/rnaseq style) — the same machinery as
 the chimera screen's QC stage, driven by the shared `sample_qc.R` script. The
 matrix is restricted to **TE subfamilies** by default (`feature_class: TE`,

@@ -5,9 +5,8 @@
 `config/test.yaml` runs the whole workflow end-to-end against a bundled
 synthetic dataset in `.tests/` (50kb genome, 100 genes, one TE, 2 conditions
 x 3 replicates): lane-split paired-end samples exercise the lane-merging
-step, single-end samples exercise that branch too, and a DESeq2 contrast
-mixes both library formats. Useful for confirming your setup or
-smoke-testing rule edits:
+step, and single-end samples exercise that branch too. Useful for confirming
+your setup or smoke-testing rule edits:
 
 ```bash
 snakemake --configfile config/test.yaml --cores 4 -n   # dry-run
@@ -42,6 +41,12 @@ snakemake --cores 8 trimming_only        # merge lanes + TrimGalore! only (no al
   STAR index) are only rebuilt when missing or via `-R`. The workflow warns
   at startup if the index was built for a different reference setup than the
   current config.
+- **A run directory was moved or renamed:** rules record their inputs
+  relative to the run directory, so a finished run can be moved without
+  triggering reruns (the report still shows full paths). Results built by
+  v0.15.0 and older recorded absolute paths; run once with
+  `--rerun-triggers mtime` after upgrading so they are not rebuilt for that
+  reason alone.
 - **Multiple `--configfile`:** Snakemake keeps only the *last* one — they are
   not merged. Merge settings by editing `input/config.yaml`, or pass single
   overrides with `--config key=value`.

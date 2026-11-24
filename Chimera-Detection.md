@@ -1,70 +1,115 @@
 # Chimera Detection
 
-## What the two screens are called
+TEpipe looks for **gene-TE chimeric transcripts**: transcripts that join a
+transposable element to a gene exon. Three independent screens look for them,
+each from a different kind of evidence, so each misses different things:
 
-The thing both screens look for is a **gene-TE chimeric transcript**. They
-differ only in the evidence they use, and the MultiQC report names them that
-way — "chimera" and "junction" on their own said nothing about the
-difference:
+| Screen | Config key | Evidence | Catches | Misses |
+|---|---|---|---|---|
+| **Split reads** | `chimera.chimeric_reads` | STAR chimeric reads (`Chimeric.out.junction`) | a read split between a gene and a TE; needs no annotation | chimeras spliced through a normal intron |
+| **Assembly** | `chimera.assembly` | StringTie transcripts from a dedicated STAR pass | whole transcripts: where the TE sits | transcripts with too few reads to assemble |
+| **Splice junctions** | `chimera.splice_junctions` | STAR `SJ.out.tab` from the main alignment | exact TE-exon joins; the GT...AG motif gives the strand | the rest of the transcript |
 
-| Report section | Screen | Evidence |
-|---|---|---|
-| **Gene-TE chimeras: read evidence** | `chimera.junction` | STAR chimeric reads — reads that cannot be explained by one linear alignment |
-| **Gene-TE chimeras: transcript evidence** | `chimera.assembly` | StringTie transcript structure — an assembled transcript whose exons overlap a TE |
+All three are **on by default** and switch on and off independently
+(`enabled: false` under each key). To skip chimera detection entirely, turn
+all three off.
 
-Config keys, rule names and output paths keep their existing
-`chimera.junction` / `chimera.assembly` and `results/chimera_junction/`
-names — only the report's section labels changed, so nothing you have
-scripted against those paths breaks.
+All three feed one catalogue, `results/chimera/candidates.tsv.gz`, with one row
+per gene-TE pair (see [The candidate table](#the-candidate-table)), and the
+searchable `results/chimera/candidates_explorer.html`. For how to weigh the
+evidence, see [Interpreting Your Results](Interpreting-Your-Results).
 
-> **Experimental.** Both stages below are newer additions to the pipeline —
-> classification and the sample-QC views may still change between releases.
-> Use them for exploration and validate the output before relying on it for
-> published results.
+> **Experimental.** The chimera screens are newer than the quantification
+> part of the pipeline. Classification and report views may still change
+> between releases; validate candidates before relying on them.
 
-Gene-TE chimeras are detected by two independent, complementary methods:
-**chimera.junction** (STAR chimeric-junction reads, on by default — the
-original screen, detailed below) and **chimera.assembly** (StringTie
-transcript-structure evidence, also on by default — see
-[The chimera-assembly screen](#the-chimera-assembly-screen)). The junction
-screen only sees reads STAR can't explain as one linear alignment; a TE that
-splices into a gene via an ordinary, canonical, nearby intron aligns as a
-normal spliced read and never reaches it. The assembly screen exists
-specifically to catch that case instead. A candidate found by both is
-cross-referenced — see
-`results/chimera_assembly/candidates_with_junction_evidence.tsv.gz`.
+## Why three screens
 
-**If you only want one file**, read
-`results/chimera_junction/chimera_evidence.tsv.gz` — see
-[The unified evidence table](#the-unified-evidence-table) at the bottom of
-this page. For how to weigh these outputs against each other, see
-[Interpreting Your Results](Interpreting-Your-Results).
+STAR flags a read as *chimeric* only when it cannot be explained by one
+linear (possibly spliced) alignment. A TE that splices into a gene through an
+ordinary, canonical intron aligns as a completely normal spliced read and
+never reaches the split-read screen. The assembly and splice-junction screens
+exist to catch exactly that case: the assembly screen from StringTie's whole
+transcripts, the splice-junction screen from STAR's own junction list, without
+needing anything to assemble. In the other direction, a non-colinear join (TE
+on another strand or far away) is invisible to both of those and only the
+split-read screen sees it.
 
-## The chimera-junction screen
+**When to use the assembly screen.** It pays off most on genomes with
+well-annotated TEs (human, mouse), where it recovers chimeras spliced through
+an ordinary intron. It can only call a chimera whose TE is already in the
+annotation, while STAR's chimeric reads need no annotation at all, so on
+novel or poorly annotated TEs the split-read screen is the better bet. The
+cost is a second STAR pass per sample: roughly double the alignment time and
+peak disk. StringTie and the classification after it are cheap by comparison.
+Set `chimera.assembly.enabled: false` to skip it.
 
-On by default (`chimera.junction.enabled: true`); set it to `false` to opt
-out and return to a plain quantification pipeline. When on, the
-**same** STAR alignment that feeds TEcount also detects gene-TE chimeric
-junctions (no separate alignment step). Per sample, STAR's chimeric junction
-records (`Chimeric.out.junction`, from `--chimOutType Junctions WithinBAM
-SoftClip`) are annotated against the gene (exon) and TE BED tracks and
-collapsed into an event table (`results/chimera_junction/{sample}_junctions.tsv.gz`). Each
-row is one junction, classified by what its two breakpoint loci overlap:
+## Chimera types
 
-| direction | meaning |
-|-----------|---------|
-| `gene_to_te` / `te_to_gene` | a gene exon joined to a TE — the event of interest |
-| `gene_to_gene`, `te_to_te` | both loci in the same feature class (still recorded) |
-| `gene_to_other`, `other_to_gene`, `te_to_other`, `other_to_te` | one annotated locus, one unannotated |
+Every screen labels a gene-TE event with a `chimera_type`, and the types fall
+into three kinds. A pair's kinds are listed in the `chimera_status` column of
+`candidates.tsv.gz`, "+"-joined (e.g. `novel+annotated`):
+
+| Kind | `chimera_type` | Meaning | Screens |
+|---|---|---|---|
+| **novel** | `te_initiated` | the transcript starts in the TE and splices into the gene | all |
+| | `te_exonized` | the TE is spliced in as an internal exon | all |
+| | `te_terminated` | the transcript ends in the TE past the gene's exons | all |
+| **annotated** | `annotated_promoter_embedded_te` | the TE sits in an annotated first exon (a TE promoter the GTF already has) | assembly |
+| | `annotated_terminal_exon_embedded_te` | the TE sits in an annotated last exon (a TE in an ordinary 3' UTR) | assembly |
+| | `annotated_splice` | the junction is an annotated GTF intron with a splice site inside a TE | splice junctions |
+| **antisense** | `antisense_to_gene` | the TE is joined to a gene exon on the opposite strand | all; split reads only with a stranded library |
+
+Two more assembly types describe TE transcripts that join **no** gene and so
+never become gene-TE candidates: `te_initiated_intergenic` (starts in a TE,
+no gene exon joined) and `unspliced_te_only` (a single exon over a TE).
+
+For the split-read and splice-junction screens the type comes from the
+junction's **direction** and the gene's own exon structure, not from where the
+TE sits relative to the gene span:
+
+- `te_to_gene` (TE donor, gene-exon acceptor) is `te_initiated`, wherever the
+  TE is. An intronic TE acting as an alternative promoter is `te_initiated`;
+  the `te_initiated_detail` column says whether it splices into the gene's
+  first exon (`upstream`) or skips earlier exons (`internal`).
+- `gene_to_te` (gene-exon donor, TE acceptor) is `te_terminated` when no other
+  exon of the gene follows the donor exon, otherwise `te_exonized`.
+
+On a stranded library, an event on the strand opposite its gene becomes
+`antisense_to_gene`. Trans events (two chromosomes) get no type.
+
+## The split-read screen (`chimera.chimeric_reads`)
+
+The **same** STAR alignment that feeds TEcount also reports chimeric reads
+(`--chimOutType Junctions WithinBAM SoftClip`), so this screen needs no extra
+alignment. Per sample, each read in `Chimeric.out.junction` is annotated
+against the gene, exon and TE tracks in `results/reference/`, identical
+junctions are collapsed into one event with a read count, and each event is
+classified by what its two breakpoints overlap:
+
+| `direction` | Meaning |
+|---|---|
+| `gene_to_te` / `te_to_gene` | a gene exon joined to a TE: the event of interest |
+| `gene_to_gene`, `te_to_te` | both breakpoints in the same feature class (still recorded) |
+| `gene_to_other`, `other_to_gene`, `te_to_other`, `other_to_te` | one annotated breakpoint, one unannotated |
 | `other` | neither breakpoint overlaps an exon or TE |
 
-**The non-gene-TE classes are not just noise.** STAR's "chimeric" is a
-purely *structural* call — a read that cannot be explained by one linear
-alignment (different chromosomes, inverted strand, out-of-order
-back-splice, or an over-long gap). STAR never reads annotation, so these
-buckets also collect **circRNA back-splices**, read-through transcripts,
-and PCR/ligation chimeras. Only `gene_to_te` / `te_to_gene` are gene-TE
-chimeras.
+**The non-gene-TE classes are not just noise.** STAR's "chimeric" is a purely
+structural call, so these classes also collect circRNA back-splices,
+read-through transcripts and PCR/ligation chimeras. Only `gene_to_te` /
+`te_to_gene` are gene-TE chimeras.
+
+Chimeric-read events on another chromosome, or farther than
+`chimera.chimeric_reads.max_gene_te_distance` (default 200 kb) from the gene,
+stay in this screen's own tables but do not become candidates: on a real run
+97.5% of gene-TE chimeric-read events were trans or farther, the random-partner
+pattern of template switching and chimeric ligation.
+
+Nothing is filtered by read count. `require_canonical: true` restricts
+gene-TE classification to canonical (GT/AG) junctions; the default keeps
+everything and records the motif. The `chimera.chimeric_reads.star`
+parameters (`segment_min`, `overhang_min`, `score_drop_max`) follow the
+TEtranscripts authors' recommendations.
 
 ### How a breakpoint is matched to a feature
 
@@ -158,48 +203,10 @@ With the collapsed version the breakpoint-overlap test cannot fail, so
 essentially every junction is called a TE hit. Measured on a real GRCm38
 rmsk annotation, the worst such interval spanned 192,359,570 bp.
 
-Columns include the breakpoint coordinates/strands, STAR junction type and
-whether it is canonical (GT/AG), the number of supporting reads, the donor/
-acceptor overlap hits, the gene and TE ids (+ subfamily/family/class), a `chimera_type`
-label for gene-TE events (`te_initiated` / `te_terminated` / `te_exonized`,
-from the gene's strand and the TE's position relative to it), an antisense
-flag, and the strandedness-derived `gene_strand_match` above.
-
-**`chimera_type`** is read off the TE's position relative to the gene, along
-the direction of transcription -- so the labels mirror on the minus strand:
-
-```
-  + strand gene   (transcription --->)
-
-     [TE]        +--------- gene ---------+        [TE]
-      ^                      ^                       ^
-  te_initiated          te_exonized            te_terminated
-  TE before the TSS     TE inside the body     TE past the 3' end
-
-  - strand gene   (transcription <---)
-
-     [TE]        +--------- gene ---------+        [TE]
-      ^                      ^                       ^
-  te_terminated         te_exonized            te_initiated
-```
-
-Only assigned for gene<->TE events whose two breakpoints are on the **same
-chromosome**; a trans event gets `.`, since "upstream" has no meaning across
-two chromosomes.
-
-**Reading the table.** When a breakpoint overlaps several genes or several TE
-copies, the reported `gene_id` / `te_id` (and the `chimera_type` derived from
-their spans) use the alphabetically-first hit — deterministic and reproducible,
-but only one of the candidates. The full overlap set per junction is always in
-the `donor_hits` / `acceptor_hits` columns (e.g. `gene:ENSG1,ENSG2|te:AluJb_3`),
-so check those at multi-copy / nested-TE loci. And note the pipeline never
-applies a read-count filter: `all_events.tsv.gz` and `counts_matrix.tsv.gz` carry
-every annotated event verbatim, so apply your own min-reads / min-replicates
-cut before treating any call as confident.
 
 ### Which per-sample file is which
 
-Four per-sample tables, which are just two row-sets × two column-sets — not
+Four per-sample tables in `results/chimera/chimeric_reads/per_sample/`, which are just two row-sets × two column-sets — not
 four different analyses:
 
 | File | vs. the base file | Contents |
@@ -214,130 +221,15 @@ Note the naming: `_` separates components, `-` joins words inside one, so
 under byte-order sorting (`LC_ALL=C`, i.e. `sort` and most HPC shells) the
 base file lists first with its variants grouped beneath it.
 
-The per-sample tables then merge into:
 
-- `results/chimera_junction/all_events.tsv.gz` — every event across samples (with the
-  per-sample supporting read counts and a total).
-- `results/chimera_junction/te-gene-chimeras.tsv.gz` — the `all_events` catalog filtered to the
-  gene-TE chimeras only (`direction` `gene_to_te`/`te_to_gene`), same columns —
-  the gene-TE chimeras as their own table, no filtering needed.
-- `results/chimera_junction/counts_matrix.tsv.gz` — events x samples read counts.
-- `results/chimera_junction/{sample}_junctions_te-gene-chimeras.tsv.gz` — per sample, the same gene-TE
-  filter of `{sample}_junctions.tsv.gz` (same columns, handy for per-sample
-  inspection or IGV-style work).
-- `results/chimera_junction/qc/{sample}_junction_qc.tsv.gz` — per-sample summary
-  (total junctions, gene-TE vs other, canonical/non-canonical split,
-  repeat-flagged count, top families/classes).
-- `results/chimera_junction/qc/junction_qc_mqc.json` — a **junction-QC barplot** for the
-  report: per sample, junction counts (and % of total junctions) by direction
-  (`gene_to_te`/`te_to_gene` first, then the other classes), switchable between
-  counts and % in the interactive plot.
-- `results/chimera_junction/qc/te_gene_chimeras_mqc.json` — the **Gene-TE chimeras barplot**: the
-  gene↔TE subset on its own (`gene_to_te` vs `te_to_gene`, counts and % of
-  total junctions), the last chimera view in the report.
+The per-sample tables merge into (all under `results/chimera/chimeric_reads/`):
 
-If `chimera.junction.outputs.write_counts_matrix` is on (default), a **sample-QC view**
-is produced with DESeq2 (nf-core/rnaseq style): the counts matrix is
-transformed (`vst`/`rlog`/`log2`, `chimera.junction.qc.pca_transform`), and the
-transformed matrix drives a PCA scatter and a sample-to-sample distance
-heatmap, written as MultiQC custom-content JSON and rendered interactively
-inside `multiqc_report.html` (points colored by the sample sheet's
-`condition` column). The `chimera.junction.qc` filters (`min_samples_present`,
-`min_total_counts`, `min_events`) apply **only to this QC view** — the event
-catalog and counts matrix are never reduced. If too few events pass the
-filters, the plot rule ships empty custom-content JSON (the report documents
-the skip) and a log message instead of failing.
-
-With `chimera.junction.outputs.write_igv_bed: true`, each sample also gets a BED track
-of its gene-TE junctions (`results/chimera_junction/igv/{sample}_junctions.bed`) for
-direct loading in IGV (optionally colored by direction).
-
-`chimera.junction.require_canonical_junction: true` restricts the gene-TE classification
-to canonical (GT/AG) junctions; the default keeps everything and records the
-canonical flag in the table. The `chimera.junction.star` parameters are passed through
-to STAR's chimeric-alignment detection; the shipped defaults follow the
-TEtranscripts authors' recommendations for gene-TE chimeras. The screen calls
-for at least 2 samples (the PCA/heatmap view needs replicates); the QC-view
-`min_events` floor controls when the plots are drawn.
-
-## How chimeric TEs are detected (junction screen)
-
-The chimera screen reuses the **same STAR alignment** that feeds TEcount — no
-separate alignment step. STAR is asked for chimeric junction records
-(`--chimOutType Junctions WithinBAM SoftClip`), each chimeric read becomes one
-line in `{sample}_Chimeric.out.junction`, and the pipeline annotates those
-breakpoints against the gene and TE tracks. The whole flow:
-
-```mermaid
-flowchart TD
-    subgraph reference["Reference (built once)"]
-        gtf["gene GTF"] --> bed["annotation_to_bed.py"]
-        te_gtf["TE GTF"] --> bed
-        bed --> genes["genes.bed"]
-        bed --> exons["exons.bed"]
-        bed --> te["te.bed"]
-    end
-
-    subgraph alignment["Alignment (per sample)"]
-        reads["trimmed reads"] --> star["STAR alignment<br/>--chimOutType Junctions WithinBAM SoftClip<br/>--chimSegmentMin 12 · --chimJunctionOverhangMin 12<br/>--chimScoreDropMax 20"]
-        star --> bam["sorted BAM<br/>(SA tags → IGV re-inspection)"]
-        star --> junc["{sample}_Chimeric.out.junction<br/>one line per chimeric read:<br/>donor 5' / acceptor 3' breakpoints, strands,<br/>junction type, repeat flag"]
-    end
-
-    subgraph annotate["Per-sample junction annotation"]
-        junc --> parse["parse_chimeric_junctions.py"]
-        genes --> parse
-        exons --> parse
-        te --> parse
-        stranded["RSeQC strandedness"] --> parse
-        parse --> classify["classify each breakpoint pair by track overlap<br/>gene_to_te · te_to_gene → the event of interest<br/>gene_to_gene · te_to_te · gene_to_other · te_to_other · other<br/>(annotate-only: nothing is filtered away)"]
-        classify --> event["{sample}_junctions.tsv<br/>event_id · supporting reads · gene/TE ids<br/>family/class · chimera_type<br/>(te_initiated / te_terminated / te_exonized)<br/>antisense flag · strand match"]
-    end
-
-    subgraph aggregate["Aggregation"]
-        event --> counts["chimera_counts.py"]
-        counts --> all_events["all_events.tsv"]
-        counts --> matrix["counts_matrix.tsv"]
-    end
-
-    subgraph qc["QC & inspection"]
-        event --> jqc["junction_qc.py"]
-        jqc --> jq["per-sample junction QC table"]
-        jq --> jqb["junction QC barplot (counts + % by direction)<br/>→ MultiQC report"]
-        matrix --> sqc["sample_qc.R<br/>DESeq2 transform (vst/rlog/log2)"]
-        sqc --> plots["PCA scatter + sample-distance heatmap<br/>→ MultiQC report"]
-        event --> igv["junctions_to_igv_bed.py<br/>(optional)"]
-        igv --> bedtrack["IGV BED track"]
-    end
-```
-
-**Stage by stage:**
-
-1. **Reference (once)** — `annotation_to_bed.py` turns the gene GTF and the
-   curated TE GTF into three BED tracks (`genes.bed`, `exons.bed`, `te.bed`)
-   that the breakpoint-overlap test runs against.
-2. **Alignment** — STAR detects chimeric alignments while it maps (defaults:
-   `chimSegmentMin 12`, `chimJunctionOverhangMin 12`, `chimScoreDropMax 20`).
-   Each chimeric read is reported as a donor (5') and acceptor (3') segment
-   with breakpoint coordinates, strands, junction type and a repeat flag. The
-   BAM's SA tags let any junction be re-inspected in IGV.
-3. **Annotation** — for every junction, the donor and acceptor breakpoints are
-   tested against the exon and TE tracks (within `chimera.junction.breakpoint_tolerance`).
-   A gene exon joined to a TE gives `gene_to_te` / `te_to_gene` — the event of
-   interest; the other overlaps are recorded but not discarded. Identical
-   junctions across reads collapse into one event with a supporting-read count,
-   plus the `chimera_type` subclass (`te_initiated` / `te_terminated` /
-   `te_exonized`, from the gene strand and the TE's position), an antisense
-   flag, and a strandedness-derived strand match. Annotate-only by design:
-   nothing is filtered here (optionally `require_canonical_junction: true`
-   keeps only GT/AG junctions).
-4. **Aggregation & QC** — `chimera_counts.py` merges the per-sample tables into
-   the `all_events.tsv` catalog and the event×sample `counts_matrix.tsv`.
-   `junction_qc.py` gives a per-sample QC table, from which a junction-QC
-   barplot (counts + % by direction) is merged into the report; `sample_qc.R`
-   transforms the matrix (vst/rlog/log2) and renders the PCA + sample-distance
-   heatmap in the MultiQC report. Optionally, an IGV BED track per sample
-   supports visual curation of candidates.
+- `all_events.tsv.gz`: every event across samples, with per-sample read counts.
+- `te-gene-chimeras.tsv.gz`: the same, gene-TE events only.
+- `counts_matrix.tsv.gz` and `cpm_matrix.tsv.gz`: events x samples.
+- `canonical_enrichment.tsv.gz`: canonical-motif rate by direction.
+- `igv/{sample}_junctions.bed`: an IGV track per sample
+  (`chimera.chimeric_reads.outputs.write_igv_bed`, default on).
 
 <details>
 <summary><b>A worked example (1 read, 2 hits)</b></summary>
@@ -372,7 +264,7 @@ event_id:    chr2:482501:-:1005203:+:te_to_gene
 direction:   te_to_gene            (5' donor → TE, 3' acceptor → gene exon)
 gene_id:     ENSG000... (gene G),  strand +
 te_id:       L1PA_0123,  family: L1, class: LINE
-chimera_type: te_initiated          (TE upstream of G's TSS on the gene strand)
+chimera_type: te_initiated          (TE donor splices into a gene exon)
 reads:       7                      (7 supporting reads collapsed into one event)
 canonical:   yes
 gene_strand_match: yes              (forward-stranded library)
@@ -380,62 +272,147 @@ gene_strand_match: yes              (forward-stranded library)
 
 </details>
 
-## The chimera-assembly screen
+## The assembly screen (`chimera.assembly`)
 
-On by default (`chimera.assembly.enabled: false` to skip it). Complements the
-junction screen above rather than replacing it: STAR only flags a junction as
-chimeric when a read can't be explained by one linear (possibly spliced)
-alignment, so a TE that splices into a gene via an ordinary, canonical,
-nearby intron aligns as a completely normal spliced read and never reaches
-the junction screen at all. This screen catches that case instead, from
-StringTie's assembled transcript structure rather than from split reads.
+Each sample gets a **dedicated** STAR pass with `--outSAMstrandField
+intronMotif` (needed for StringTie's strand inference on unstranded data; it
+drops non-canonical-junction reads from this one private BAM only). Then:
+per-sample StringTie assembly, a cross-sample merge (`stringtie_merge.gtf`),
+per-sample re-quantification, and classification against the same reference
+tracks the other screens use.
 
-Pipeline: per-sample StringTie assembly (`stringtie_assemble`, from a
-**dedicated** STAR alignment pass with `--outSAMstrandField intronMotif` —
-needed for StringTie's strand inference on unstranded data; this suppresses
-non-canonical-junction reads from that one private BAM only, not the main
-alignment everything else uses) → cross-sample structural union
-(`stringtie_merge`) → per-sample re-quantification (`stringtie_requantify`)
-→ classification against the same `genes.bed`/`exons.bed`/`te.bed` tracks the
-junction screen already builds (`chimera_assembly_classify`) → a
-candidate × sample TPM matrix (`chimera_assembly_quantify`) → cross-reference
-against the junction screen's calls (`chimera_assembly_cross_evidence`).
+For every multi-exon transcript, exons are ordered 5' to 3', then in priority
+order:
 
-For every multi-exon assembled transcript, exons are ordered 5′→3′ by strand,
-then:
+| Condition | `chimera_type` |
+|---|---|
+| TSS inside a TE, and the first exon is an annotated first exon | `annotated_promoter_embedded_te` |
+| TSS inside a TE, a downstream exon matches an annotated gene exon | `te_initiated` |
+| TSS inside a TE, no downstream gene exon | `te_initiated_intergenic` |
+| last exon overlaps a TE, an earlier exon matches a gene; TE inside an annotated last exon | `annotated_terminal_exon_embedded_te` |
+| last exon overlaps a TE, an earlier exon matches a gene | `te_terminated` |
+| an internal exon overlaps a TE, another exon matches a gene | `te_exonized` |
+| single-exon transcript over a TE | `unspliced_te_only` |
 
-| condition | `chimera_type` |
-|-----------|-----------------|
-| first exon overlaps a TE, a downstream exon overlaps an annotated gene exon | `te_initiated` |
-| first exon overlaps a TE, no downstream exon matches any annotated gene | `te_initiated_intergenic` |
-| an internal exon (not first, not last) overlaps a TE | `te_exonized` |
-| the last exon overlaps a TE, an earlier exon matches an annotated gene | `te_terminated` |
-| single-exon transcript overlapping a TE (no splice evidence to confirm gene connectivity) | `unspliced_te_only`, reported separately at lower confidence |
+A gene-joining call whose transcript strand is opposite the matched gene's
+(`strand_match: no`) becomes `antisense_to_gene`.
 
-Like the junction screen, this is annotate-only — every candidate is written
-out, with the full TE/gene overlap set preserved (not just the first hit) for
-inspecting multi-copy/nested-TE loci; apply your own TPM/replicate cutoff
-downstream. Output:
+`require_tss_in_te` (default `true`) requires the transcript's own TSS, not
+just any part of its first exon, to fall in the TE; otherwise any gene with a
+TE in its 5' UTR would look TE-initiated. `breakpoint_tolerance` defaults to
+5 bp because StringTie's exon ends are coverage-inferred.
 
-- `results/chimera_assembly/candidates.tsv.gz` — every classified transcript.
-- `results/chimera_assembly/tpm_matrix.tsv.gz` — candidate × sample TPM.
-- `results/chimera_assembly/candidates_with_junction_evidence.tsv.gz` — the
-  candidates table with `confirmed_by_junction_screen` and
-  `junction_supporting_reads` columns added: a candidate found by **both**
-  independent methods (assembly structure and chimeric-junction reads) is
-  materially higher confidence than either alone.
-- `results/chimera_assembly/igv/candidates.bed` — a BED track of each
-  candidate's TE-overlapping exon (not the whole transcript), colored by
-  `chimera_type`, for loading alongside `chimera.junction`'s own IGV track
-  (`chimera.assembly.outputs.write_igv_bed: true`, default `false`).
+Outputs, under `results/chimera/assembly/`:
+
+- `transcripts.tsv.gz`: every classified transcript, with the full TE and gene
+  overlap sets (`te_hits_all`, `gene_hits_all`).
+- `transcripts_with_read_support.tsv.gz`: the same, plus
+  `confirmed_by_junction_screen` and `junction_supporting_reads`.
+- `counts_matrix.tsv.gz`, `cpm_matrix.tsv.gz`, `tpm_matrix.tsv.gz`:
+  transcript x sample. `min_transcript_tpm` is not applied; it documents the
+  threshold to use downstream.
+- `gene_te_chimera_counts_matrix.tsv.gz` (+ `_annotation.tsv.gz`): see
+  [Counting chimeras](#counting-chimeras-for-differential-analysis).
+- `igv/transcripts.bed`: the TE-overlapping exon of each candidate, coloured by
+  `chimera_type`.
+- `per_sample/{star,assembly,quant}/`: the dedicated BAMs
+  (`outputs.keep_assembly_bam`), per-sample assemblies and re-quantification.
+
+## The splice-junction screen (`chimera.splice_junctions`)
+
+Reads the `SJ.out.tab` files the main alignment already writes: one row per
+distinct splice junction, with STAR's unique and multi-mapping read counts. No
+extra alignment and nothing to assemble, so it catches the
+ordinary-intron chimeras the split-read screen cannot see, even where coverage
+is too low for StringTie. A junction with one end in a gene exon and the other
+in a TE is a gene-TE event, typed by direction as above; an annotated GTF
+intron with a splice site in a TE is `annotated_splice`.
+
+`require_canonical` defaults to **true** here (the opposite of the split-read
+screen): on unstranded data the strand comes from STAR's motif call, which only
+exists for canonical junctions. `min_unique_reads` (default 1) is a floor on
+uniquely mapping reads per junction.
+
+Outputs, under `results/chimera/splice_junctions/`: per-sample
+`per_sample/{sample}_junctions.tsv.gz` and
+`{sample}_junctions_te-gene-junctions.tsv.gz`, merged `all_events.tsv.gz` and
+`te-gene-junctions.tsv.gz`, `counts_matrix.tsv.gz` / `cpm_matrix.tsv.gz`,
+`gene_te_chimera_counts_matrix.tsv.gz` (+ `_annotation.tsv.gz`) and
+`igv/{sample}_junctions.bed`.
+
+Its agreement with the other two screens has not yet been measured against a
+chance rate (see
+[`docs/chimera-evidence.md`](https://github.com/altintasali/TEpipe/blob/main/docs/chimera-evidence.md)).
+
+## The candidate table
+
+`results/chimera/candidates.tsv.gz` joins the three screens on the one key
+they share: the **(gene_id, te_id) pair**, where `te_id` is the individual TE
+insertion (`L1PA2_dup1`), not the subfamily. Screens agree only when they
+implicate the same copy. Only pairs with a typed gene-TE call (see
+[Chimera types](#chimera-types)) are included; far or trans chimeric-read
+events are left out.
+
+**TEpipe does not score or rank candidates.** No experiment here has
+established what each signal is worth, and early measurements contradicted an
+obvious guess or two (see
+[`docs/chimera-evidence.md`](https://github.com/altintasali/TEpipe/blob/main/docs/chimera-evidence.md)).
+The table reports evidence; deciding which candidates are real is a manual
+call. Rows are sorted by `n_screens`, then `n_screen_evidence`, then
+`n_corroboration` (all descending, ties by gene then TE) only so the order is
+deterministic.
+
+| Column | Meaning |
+|---|---|
+| `found_by`, `n_screens` | which screens found the pair (`cr`, `assembly`, `sj`, "+"-joined) and how many (1-3) |
+| `chimera_status` | `novel`, `annotated`, `antisense`, "+"-joined |
+| `screen_evidence`, `n_screen_evidence` | screen-bound quality flags: `cr_canonical`, `sj_canonical` (a splice motif), `assembly_strand_match` |
+| `corroboration`, `n_corroboration` | flags not tied to one screen: `multi_sample`, `telocal_expressed` |
+| `te_position`, `te_gene_distance_bp`, `te_orientation` | where the TE sits: `upstream`, `downstream`, `intronic`, `exonic`; gap to the gene; sense or antisense |
+| `cr_*` | split-read detail: events, reads, best replicate support, types, `cr_max_anchor` |
+| `assembly_*` | assembly detail: transcripts, types, strand match, transcript ids, `assembly_te_acceptor_distance_bp` |
+| `sj_*` | splice-junction detail: events, reads, types, `sj_unique_fraction`, `sj_max_overhang` |
+| `telocal_*` | TElocal expression of the TE locus (if TElocal ran) |
+
+Read depth (`cr_reads`) is reported but never counted: it is the signal
+artifacts inflate most, and a hot PCR chimera is often the deepest event in a
+run. None of the counts is a confidence score.
+
+`candidates_explorer.html` shows the same table, searchable and sortable
+(`chimera.chimeric_reads.outputs.write_candidates_explorer`, default on). The
+MultiQC report's **Chimera** section opens with it, followed by a guide to
+what each signal is worth and each screen's own evidence.
+
+## Counting chimeras for differential analysis
+
+Two matrices share one row key, `gene_id:te_id:chimera_type`, so a hit in one
+can be looked up in the other:
+
+- `results/chimera/assembly/gene_te_chimera_counts_matrix.tsv.gz`: StringTie
+  read estimates per assembled chimeric transcript, summed per key.
+- `results/chimera/splice_junctions/gene_te_chimera_counts_matrix.tsv.gz`:
+  STAR's unique reads across the pair's gene-TE junctions, summed per key. A
+  read crossing two such junctions (as in `te_exonized`) counts twice.
+
+Test with the assembly matrix and confirm hits in the SJ matrix at the same
+key. Do not sum the two: they count overlapping reads. Each has an
+`..._annotation.tsv.gz` with gene symbol, loci and TE class. The key keeps
+`chimera_type` because one pair can carry distinct te_initiated, te_exonized
+and te_terminated isoforms that summing would mix up.
+
+The split-read screen's `chimeric_reads/counts_matrix.tsv.gz` is per event,
+not per pair.
 
 ## TElocal evidence on a junction
 
 When `telocal` is enabled, each gene↔TE junction is annotated with whether
 the TE locus at the breakpoint is actually expressed
-(`telocal_count`, `telocal_locus`, `telocal_active`). That is independent
-support for the TE side being real rather than a mapping artifact, and it is
-tier 5 of the confidence ladder.
+(`telocal_count`, `telocal_locus`, `telocal_active`), and
+`candidates.tsv.gz` lists `telocal_expressed` under `corroboration`. Treat it
+with care: an early measurement found TE-locus expression on most gene-TE
+junctions and slightly *less* often on canonical ones (see
+[`docs/chimera-evidence.md`](https://github.com/altintasali/TEpipe/blob/main/docs/chimera-evidence.md)),
+so it is reported, not trusted.
 
 The join is positional: the breakpoint is looked up against an interval index
 of the TElocal loci. Building that index needs each locus's coordinates —
@@ -452,63 +429,3 @@ be placed, the run **fails** rather than producing an empty index that would
 silently mark every locus unexpressed. The usual cause is a
 `telocal.locind` built from a different TE annotation than `ref.te_gtf` —
 both must describe the same insertions, since that key is the join.
-
-## The unified evidence table
-
-The two screens key their output differently — junction rows are
-**breakpoint**-keyed (many rows per locus) and assembly rows are
-**transcript**-keyed — so neither file reads as "the candidate list", and
-comparing them by eye means doing a join by hand.
-
-`results/chimera_junction/chimera_evidence.tsv.gz` is that join, done once:
-**one row per `(gene_id, te_id)` pair**, where `te_id` is the individual TE
-insertion (`L1PA2_dup1`), not the subfamily. Both screens must implicate the
-*same copy* to count as agreeing.
-
-It is written whenever `chimera.junction` is enabled; the assembly columns
-are filled in when `chimera.assembly` is also on, and `found_by` records
-which screens saw each pair (`junction` / `assembly` / `both`).
-
-| Column | Meaning |
-|---|---|
-| `found_by` | `junction`, `assembly`, or `both` |
-| `confidence_tier` | 2–6, see below |
-| `junction_events` / `junction_reads` | how many breakpoints collapsed into this row, and their summed reads |
-| `junction_max_samples` | the best replicate support among those events |
-| `junction_canonical` | `yes` if **any** event carried a splice motif |
-| `telocal_active` | `yes`/`no` if TElocal ran, `.` if it did not |
-| `assembly_transcripts` | how many assembled transcripts hit this pair |
-| `assembly_transcript_ids` | which ones, for going back to `candidates.tsv.gz` |
-
-The tier is the **highest** level a pair reaches:
-
-| Tier | Reached when |
-|---|---|
-| 1 | a gene-TE call exists at all (the floor) |
-| 2 | seen in more than one sample |
-| 3 | at least one junction is `canonical` |
-| 4 | called by **both** screens |
-
-Read depth is deliberately **not** part of the ladder — it is the metric
-artifacts inflate most, so a 999-read bare call stays at tier 1. Reads are
-still reported, for ranking within a tier.
-
-Neither is `telocal_active`. It was a tier until a real run showed it is
-near-universal (91% of gene-TE junctions) *and* anti-correlated with the
-splice motif — 6.7% canonical where the TE locus is expressed vs 10.2% where
-it is quiet.
-
-**[Confidence Tiers](Confidence-Tiers)** has the full ladder as a diagram,
-why canonical outranks reproducibility, worked examples of reading a row,
-and how to filter down to a defensible candidate list.
-
-Rows are written best-first, so `zcat chimera_evidence.tsv.gz | head` is a
-usable triage step on its own. The table is strictly coarser than its
-sources: to see the individual breakpoints or transcripts behind a row, go
-back to `te-gene-chimeras.tsv.gz` / `candidates.tsv.gz` with the same pair.
-
-The MultiQC report's **Gene-TE chimeras: read evidence → What to look at** and
-**Gene-TE chimeras: transcript evidence → What to look at** sections apply the same reasoning to rank this
-run's top candidates inline, and the report's **Start here** section says
-which evidence layers were actually available. See
-[Interpreting Your Results](Interpreting-Your-Results).

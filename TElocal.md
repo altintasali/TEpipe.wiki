@@ -41,7 +41,7 @@ telocal:
 ```
 
 When `locind` is empty, the workflow auto-builds the index from your TE GTF
-into `results/telocal/telocal.locInd` (the `.locInd` suffix is mandatory —
+into `results/telocal/telocal.locInd.gz` (the `.locInd` suffix is mandatory —
 TElocal rejects any `--TE` file whose path lacks it). It is kept by default;
 `outputs.keep_telocal_index: false` deletes it once all TElocal runs finish
 (a user-provided `locind` path is never touched). Auto-building trades disk
