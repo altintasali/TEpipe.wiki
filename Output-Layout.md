@@ -17,7 +17,7 @@ results/
 │   ├── gene_id_to_name.tsv.gz                     #   gene_id -> gene_name lookup
 │   ├── genes.bed, exons.bed, te.bed               #   only if a chimera screen is enabled:
 │   ├── first_exons.bed, last_exons.bed            #     tracks the chimera screens test against
-│   └── annotated_introns.tsv.gz                   #     GTF introns (annotated_splice)
+│   └── annotated_introns.tsv.gz                   #     GTF introns (annotated status)
 ├── star/
 │   ├── {sample}_Aligned.out.bam                   # unsorted, fed to TEcount/TElocal
 │   ├── {sample}_Aligned.sortedByCoord.out.bam(.bai)   # for RSeQC, QC and IGV
@@ -45,7 +45,9 @@ results/
 │   ├── counts_matrix.tsv.gz                       #   locus x sample
 │   └── qc/                                        #   same layout as tecount/qc/
 ├── chimera/                                       # gene-TE chimeras (see Chimera Detection):
-│   ├── candidates.tsv.gz                          #   ONE ROW PER GENE-TE PAIR, all screens joined
+│   ├── candidates.tsv.gz                          #   ONE ROW PER CHIMERA SHAPE, all screens joined,
+│   │                                              #   sorted by evidence_score
+│   ├── te_mappability.tsv.gz                      #   uniqueness of each called TE copy (chimera.te_mappability)
 │   ├── candidates_explorer.html                   #   the same, searchable and sortable
 │   ├── qc/*_mqc.json                              #   report sections (candidates table, guide, per screen)
 │   ├── chimeric_reads/                            #   split-read screen (chimera.chimeric_reads):
@@ -65,7 +67,8 @@ results/
 │   │   ├── transcripts.tsv.gz                     #     every classified transcript
 │   │   ├── transcripts_with_read_support.tsv.gz   #     + split-read support
 │   │   ├── {counts,cpm,tpm}_matrix.tsv.gz         #     transcript x sample
-│   │   ├── gene_te_chimera_counts_matrix.tsv.gz   #     per gene:TE:type key, for DESeq2/edgeR
+│   │   ├── coverage.tsv.gz                        #     TE vs nearby-intron read depth per call
+│   │   ├── gene_te_chimera_counts_matrix.tsv.gz   #     one row per chimera shape
 │   │   ├── gene_te_chimera_counts_annotation.tsv.gz
 │   │   └── igv/transcripts.bed                    #     IGV track
 │   └── splice_junctions/                          #   splice-junction screen (chimera.splice_junctions):
@@ -75,7 +78,16 @@ results/
 │       ├── counts_matrix.tsv.gz, cpm_matrix.tsv.gz
 │       ├── gene_te_chimera_counts_matrix.tsv.gz   #     same key as the assembly matrix
 │       ├── gene_te_chimera_counts_annotation.tsv.gz
+│       ├── te_upstream_events.tsv.gz              #     near-TE te_initiated calls (te_upstream)
+│       ├── te_downstream_events.tsv.gz            #     near-TE te_terminated calls (te_downstream)
 │       └── igv/{sample}_junctions.bed
+├── count_matrix/                                  # only if count_matrix.enabled (off by default):
+│   ├── counts_matrix.tsv.gz                       #   genes, CHIM:, TETX:, TE: rows x sample (salmon)
+│   ├── features.tsv.gz                            #   what each row is
+│   ├── chimera_novel_reads_matrix.tsv.gz          #   fragments on each chimera's new part only
+│   ├── reference/                                 #   targets.tsv, chimera_models.{gtf,tsv}, novel_parts.tsv
+│   ├── star/                                      #   alignments onto the targets
+│   └── salmon/{sample}/                           #   per-sample salmon quantification
 ├── versions/rnaseq_mqc_versions.yml               # pinned tool versions -> MultiQC
 ├── qc/multiqc_report.html                         # THE REPORT: QC, alignment, strandedness,
 │                                                  #   sample QC, chimeras, versions, resource usage

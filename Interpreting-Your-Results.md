@@ -39,7 +39,7 @@ that the TE is expressed at any meaningful level.
 TEcount   TElocal         +--------------------+----------------------+
  (sub-     (per                                |
  family)  copy)                  results/chimera/candidates.tsv.gz
-   |         |                   one row per gene-TE pair, all evidence
+   |         |                   one row per chimera shape, all evidence
    +----+----+
         |
    same reads, same EM,
@@ -90,11 +90,14 @@ So **absence in one screen is not evidence against a candidate.** Whether
 agreement between screens is strong support is a separate question, and it
 has not been settled; see the next section.
 
-## Evidence, not a score
+## Evidence, and one score to sort by
 
-TEpipe does not score or rank candidates. `candidates.tsv.gz` reports each
-signal as its own column, and deciding which candidates are real is a manual
-call. What is known about each signal so far:
+`candidates.tsv.gz` reports each signal as its own column and is sorted by
+`evidence_score`: junction reads, the samples they come from, and an assembled
+transcript whose TE exon stands above intronic coverage (formula in
+[Chimera Detection](Chimera-Detection#the-candidate-table)). The score orders
+candidates for a look; it draws no cutoff and does not decide which are real.
+What is known about each signal so far:
 
 | Signal | Column | What is known |
 |---|---|---|
@@ -104,7 +107,9 @@ call. What is known about each signal so far:
 | Replicated | `corroboration`: `multi_sample` | Seen in more than one sample. A sequence-driven template switch recurs across libraries too, so recurrence alone does not separate real from reproducible. |
 | TE orientation | `te_orientation`, `te_position` | An LTR promoter driving a gene should be sense to it. Compare groups of pairs against the background for their position; one pair's orientation proves nothing. |
 | TElocal expressed | `corroboration`: `telocal_expressed` | Not validated. On one run 91% of split-read pairs had an expressed TE locus, and those had a *lower* splice-motif rate (6.7% vs 10.2%). |
-| Read depth | `cr_reads`, `sj_reads` | Not evidence. It is the signal artifacts inflate most: a hot PCR chimera is often the deepest event in a run. |
+| Read depth | `cr_reads`, `sj_reads` | Enters `evidence_score`, where it is the strongest single signal. On its own it is not enough: a hot PCR chimera is often the deepest event in a run, so read it together with the splice motif and the samples. |
+| TE mappability | `te_mappability`, `te_mappability_bin` | Calls on `repetitive` copies are wrong more often, mostly assembly-only calls with no junction read on paralogous genes. A repetitive copy with `sj_reads` 0 is the combination to look at twice. |
+| TE vs intron depth | `assembly_te_cov_vs_intron` | Near 1, the TE exon is covered no more than the gene's introns: what pre-mRNA gives. Higher values support a real exon. Assembly calls only. |
 
 The measurements, their cohorts and their restrictions are in
 [`docs/chimera-evidence.md`](https://github.com/altintasali/TEpipe/blob/main/docs/chimera-evidence.md).

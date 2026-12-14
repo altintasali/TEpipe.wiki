@@ -49,12 +49,20 @@ Reference paths and tool options (detailed comments and examples live in
 | `chimera.assembly.breakpoint_tolerance` | slack (bp) when matching an assembled exon to a TE/gene-exon edge (default `5`: StringTie's exon ends are coverage-inferred). |
 | `chimera.assembly.require_tss_in_te` | the transcript's own TSS must fall in the TE to call `te_initiated` and related types (default `true`). |
 | `chimera.assembly.min_transcript_tpm` | not applied automatically; the threshold to use when reading `tpm_matrix.tsv.gz` yourself (default `1`). |
+| `chimera.assembly.merge_min_expression` | expression floor (TPM) for `stringtie --merge` (`-T`, `-F`; default `1`, StringTie's own). Lower (e.g. `0.3`) keeps more novel structures that single samples assembled, for discovery. Also the floor the count matrix uses for assembled transcripts. |
 | `chimera.assembly.outputs.*` | `write_igv_bed`, `write_gene_te_chimera_counts`; both default `true`. |
 | `chimera.splice_junctions.enabled` | splice-junction screen: STAR `SJ.out.tab` from the main alignment, no extra pass (default `true`). |
 | `chimera.splice_junctions.require_canonical` | only use canonical junctions (default `true`: on unstranded data the strand comes from the motif). |
 | `chimera.splice_junctions.min_unique_reads` | minimum uniquely mapping reads per junction (default `1`, no filtering). |
 | `chimera.splice_junctions.breakpoint_tolerance` | as above (default `0`). |
+| `chimera.splice_junctions.te_upstream.*`, `.te_downstream.*` | the near-TE routes ([Chimera Detection](Chimera-Detection#the-splice-junction-screen-chimerasplice_junctions)): a new first exon whose coverage runs back to a TE (`te_initiated`), or a new last exon whose coverage runs on into one (`te_terminated`). `enabled` (default `true`), `max_distance` (`2000` bp), `min_reads` (`5` unique junction reads over all samples), `min_te_exon_ratio` (`0.5`), `min_gap_depth` (`1`). |
 | `chimera.splice_junctions.qc.*`, `.outputs.*` | sample-QC view (default off); `write_igv_bed`, `write_counts_matrix`, `write_gene_te_chimera_counts` (default `true`). |
+| `chimera.te_mappability` | add `te_mappability` / `te_mappability_bin` to `candidates.tsv.gz`: how uniquely the 50-mers of each called TE copy map with the run's STAR index (default `true`; one extra STAR job). |
+| `count_matrix.enabled` | one salmon count matrix for genes, chimera shapes, TE-initiated transcripts with no gene and TE copies, every read counted once (default `false`; a second STAR index, ~30 GB for mouse and deleted afterwards, plus one STAR pass per sample). Needs `chimera.chimeric_reads.enabled`. See [`docs/count-matrix.md`](https://github.com/altintasali/TEpipe/blob/main/docs/count-matrix.md). |
+| `count_matrix.min_samples` | model only calls whose junctions were seen, or whose assembled transcript is expressed, in at least this many samples (default `2`). The same rule makes the `TETX:` rows. |
+| `count_matrix.te_exon_max`, `.site_exon` | longest TE exon (bp) added to a model built from one junction (default `1000`); exon length used when a junction's gene-side site is in an intron (default `300`). |
+| `count_matrix.keep_index` | keep `results/count_matrix/star_index` after the run (default `false`). |
+| `count_matrix.salmon_extra` | extra `salmon quant` arguments, e.g. `"--numGibbsSamples 30"` to test the salmon rows with edgeR `catchSalmon` (default empty). |
 | `outputs.keep_merged_fastq` | keep the lane-concatenated fastqs (`results/fastq/`). `false` deletes them (temp()) once alignment is done. |
 | `outputs.keep_trimmed_fastq` | keep the trimmed fastqs (`results/trimming/`). `false` deletes them (temp()) once alignment is done. |
 | `outputs.keep_star_index` | keep the STAR genome index (`results/star_index/`). `false` deletes it (rm -rf) once alignment is done. |

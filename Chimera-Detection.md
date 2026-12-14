@@ -294,6 +294,8 @@ Outputs, under `results/chimera/assembly/`:
   threshold to use downstream.
 - `gene_te_chimera_counts_matrix.tsv.gz` (+ `_annotation.tsv.gz`): see
   [Counting chimeras](#counting-chimeras-for-differential-analysis).
+- `coverage.tsv.gz`: read depth over the TE part of each call against the
+  gene's nearby introns (`assembly_te_cov_vs_intron` in the candidate table).
 - `igv/transcripts.bed`: the TE-overlapping exon of each candidate, coloured by
   `chimera_type`.
 - `per_sample/{star,assembly,quant}/`: the dedicated BAMs
@@ -314,12 +316,30 @@ screen): on unstranded data the strand comes from STAR's motif call, which only
 exists for canonical junctions. `min_unique_reads` (default 1) is a floor on
 uniquely mapping reads per junction.
 
+**Near-TE routes.** Many TE-initiated transcripts start in a TE and splice out
+a few hundred bp past it, and many TE-terminated ones splice into a new last
+exon just before a TE that supplies the 3' end. Neither splice site is in the
+TE, so the gene-TE route above cannot see them. Two extra routes name that TE
+(`splice_site = near_te` in the candidate table, the distance in
+`splice_site_distance_bp`; drawings in
+[Chimera Shapes](Chimera-Shapes#2--is-the-splice-site-in-the-te-or-next-to-it)):
+
+| Config | Junction | Called when | Type |
+|---|---|---|---|
+| `te_upstream` | out of a new first exon (donor on no exon or TE) | read coverage runs back unbroken to a TE copy within `max_distance` (2 kb) upstream of the donor | `te_initiated` |
+| `te_downstream` | into a new last exon (acceptor on no exon or TE) | read coverage runs on unbroken into a TE copy within `max_distance` (2 kb) downstream of the acceptor | `te_terminated` |
+
+Both are on by default and need `min_reads` (5) unique junction reads summed
+over samples, and TE depth at least `min_te_exon_ratio` (0.5) of the new
+exon's. They read the coordinate-sorted BAMs.
+
 Outputs, under `results/chimera/splice_junctions/`: per-sample
 `per_sample/{sample}_junctions.tsv.gz` and
 `{sample}_junctions_te-gene-junctions.tsv.gz`, merged `all_events.tsv.gz` and
 `te-gene-junctions.tsv.gz`, `counts_matrix.tsv.gz` / `cpm_matrix.tsv.gz`,
-`gene_te_chimera_counts_matrix.tsv.gz` (+ `_annotation.tsv.gz`) and
-`igv/{sample}_junctions.bed`.
+`gene_te_chimera_counts_matrix.tsv.gz` (+ `_annotation.tsv.gz`),
+`te_upstream_events.tsv.gz` / `te_downstream_events.tsv.gz` (the near-TE
+calls) and `igv/{sample}_junctions.bed`.
 
 Its agreement with the other two screens has not yet been measured against a
 chance rate (see
@@ -327,62 +347,93 @@ chance rate (see
 
 ## The candidate table
 
-`results/chimera/candidates.tsv.gz` joins the three screens on the one key
-they share: the **(gene_id, te_id) pair**, where `te_id` is the individual TE
-insertion (`L1PA2_dup1`), not the subfamily. Screens agree only when they
-implicate the same copy. Only pairs with a typed gene-TE call (see
-[Chimera types](#chimera-types)) are included; far or trans chimeric-read
-events are left out.
+`results/chimera/candidates.tsv.gz` joins the three screens on the chimera's
+**shape**: gene, TE copy, `chimera_type`, `chimera_status` and
+`replaces_gene_exons` ([Chimera Shapes](Chimera-Shapes)). `te_id` is the
+individual TE insertion (`L1PA2_dup1`), not the subfamily, so screens agree
+only when they implicate the same copy. Only typed gene-TE calls are included;
+far or trans chimeric-read events are left out, and so is an assembly-only pair
+whose TE copy the assembly also joins to a nearer gene (read-through from an
+upstream gene).
 
-**TEpipe does not score or rank candidates.** No experiment here has
-established what each signal is worth, and early measurements contradicted an
-obvious guess or two (see
-[`docs/chimera-evidence.md`](https://github.com/altintasali/TEpipe/blob/main/docs/chimera-evidence.md)).
-The table reports evidence; deciding which candidates are real is a manual
-call. Rows are sorted by `n_screens`, then `n_screen_evidence`, then
-`n_corroboration` (all descending, ties by gene then TE) only so the order is
-deterministic.
+**Rows are sorted by `evidence_score`**, highest first. Nothing is removed,
+and no cutoff is drawn: support rises smoothly with the score, so any cut is
+arbitrary.
+
+```
+evidence_score = log2(reads + 1) + log2(samples + 1) / 2
+               + [found by assembly]  2 + log2(assembly_te_cov_vs_intron) / 2
+```
+
+`reads` is `cr_reads + sj_reads`, `samples` the most samples either junction
+screen saw the pair in; the log2 coverage ratio is clipped to [-3, 5] (0
+without a ratio). Junction reads, the samples they come from, an assembled
+transcript and its TE exon standing above intronic coverage were the columns
+that separated real calls from false ones; a model fitted on all the columns
+did no better. It ranks candidates for a look; it does not decide which are
+real.
 
 | Column | Meaning |
 |---|---|
-| `found_by`, `n_screens` | which screens found the pair (`cr`, `assembly`, `sj`, "+"-joined) and how many (1-3) |
-| `chimera_status` | `novel`, `annotated`, `antisense`, "+"-joined |
-| `screen_evidence`, `n_screen_evidence` | screen-bound quality flags: `cr_canonical`, `sj_canonical` (a splice motif), `assembly_strand_match` |
+| `gene_id`, `te_id`, `chimera_type`, `chimera_status`, `replaces_gene_exons` | the shape (the row key) |
+| `splice_site`, `splice_site_distance_bp` | `in_te` or `near_te`, and how far the splice site is from the TE |
+| `te_subfamily`, `te_family`, `te_class` | the TE copy's annotation |
+| `te_position`, `te_gene_distance_bp`, `te_orientation` | where the TE sits: `upstream`, `downstream`, `intronic`, `exonic`; gap to the gene; sense or antisense to it |
+| `te_bidirectional` | the same TE copy starts transcripts on both strands (a bidirectional TE promoter) |
+| `te_mappability`, `te_mappability_bin` | share of the copy's 50-mers STAR places uniquely; `unique` (≥ 0.8), `moderate`, `repetitive` (< 0.2). Calls on repetitive copies with no junction read (`sj_reads` 0) are the least reliable |
+| `found_by`, `n_screens` | which screens found the gene-TE pair in any shape (`cr`, `assembly`, `sj`, "+"-joined) and how many |
+| `shape_found_by`, `shape_n_screens` | the same, for this row's exact shape |
+| `evidence_score` | the sort order (above) |
+| `screen_evidence`, `n_screen_evidence` | screen-bound flags: `cr_canonical`, `sj_canonical` (a splice motif), `assembly_strand_match` |
 | `corroboration`, `n_corroboration` | flags not tied to one screen: `multi_sample`, `telocal_expressed` |
-| `te_position`, `te_gene_distance_bp`, `te_orientation` | where the TE sits: `upstream`, `downstream`, `intronic`, `exonic`; gap to the gene; sense or antisense |
-| `cr_*` | split-read detail: events, reads, best replicate support, types, `cr_max_anchor` |
-| `assembly_*` | assembly detail: transcripts, types, strand match, transcript ids, `assembly_te_acceptor_distance_bp` |
-| `sj_*` | splice-junction detail: events, reads, types, `sj_unique_fraction`, `sj_max_overhang` |
+| `cr_*` | split-read detail: events, reads, most samples, canonical, `cr_max_anchor` |
+| `assembly_*` | assembly detail: transcripts and their ids, strand match, `assembly_te_acceptor_distance_bp`, `assembly_te_cov_vs_intron` (TE depth / nearby intron depth; near 1 is what pre-mRNA gives) |
+| `sj_*` | splice-junction detail: events, reads, most samples, canonical, `sj_unique_fraction`, `sj_max_overhang` |
 | `telocal_*` | TElocal expression of the TE locus (if TElocal ran) |
 
-Read depth (`cr_reads`) is reported but never counted: it is the signal
-artifacts inflate most, and a hot PCR chimera is often the deepest event in a
-run. None of the counts is a confidence score.
+The TE mappability comes from `results/chimera/te_mappability.tsv.gz`
+(`chimera.te_mappability`, default on).
 
 `candidates_explorer.html` shows the same table, searchable and sortable
 (`chimera.chimeric_reads.outputs.write_candidates_explorer`, default on). The
-MultiQC report's **Chimera** section opens with it, followed by a guide to
-what each signal is worth and each screen's own evidence.
+MultiQC report's **Chimera** section opens with it, sorted by score, followed
+by a guide to what each signal is worth and each screen's own evidence.
 
 ## Counting chimeras for differential analysis
 
-Two matrices share one row key, `gene_id:te_id:chimera_type`, so a hit in one
-can be looked up in the other:
+**The combined count matrix** (`count_matrix.enabled: true`, off by default)
+is the one to test. One salmon quantification counts every read once, on a
+gene, a chimera shape (`CHIM:` rows, one per new shape seen in at least
+`count_matrix.min_samples` samples), a TE-initiated transcript with no gene
+(`TETX:`) or a TE copy (`TE:`):
+
+- `results/count_matrix/counts_matrix.tsv.gz`: every row x sample.
+- `results/count_matrix/features.tsv.gz`: what each row is (`kind`, gene name,
+  TE annotation, classification, `novel_fraction`).
+- `results/count_matrix/chimera_novel_reads_matrix.tsv.gz`: for the chimera
+  and `TETX` rows, only the fragments touching the new part (the TE exon, an
+  extension, a retained intron or a new splice).
+
+Which counts answer which question (does the chimera change; does it change
+apart from its gene; salmon Gibbs samples with edgeR `catchSalmon`) is in
+[`docs/count-matrix.md`](https://github.com/altintasali/TEpipe/blob/main/docs/count-matrix.md).
+The rows `CHIM:` gets per status are listed in
+[Chimera Shapes](Chimera-Shapes#in-the-count-matrix).
+
+**The screens' own matrices** need no extra alignment. Both use the shape as
+row key, `gene_id:te_id:chimera_type:chimera_status:replaces_exons` (or
+`keeps_exons`), the same name as the `CHIM:` rows without the prefix:
 
 - `results/chimera/assembly/gene_te_chimera_counts_matrix.tsv.gz`: StringTie
-  read estimates per assembled chimeric transcript, summed per key.
+  read estimates per assembled chimeric transcript, summed per shape. A
+  transcript with two shapes counts towards both.
 - `results/chimera/splice_junctions/gene_te_chimera_counts_matrix.tsv.gz`:
-  STAR's unique reads across the pair's gene-TE junctions, summed per key. A
+  STAR's unique reads across the shape's gene-TE junctions, summed per shape. A
   read crossing two such junctions (as in `te_exonized`) counts twice.
 
-Test with the assembly matrix and confirm hits in the SJ matrix at the same
-key. Do not sum the two: they count overlapping reads. Each has an
-`..._annotation.tsv.gz` with gene symbol, loci and TE class. The key keeps
-`chimera_type` because one pair can carry distinct te_initiated, te_exonized
-and te_terminated isoforms that summing would mix up.
-
-The split-read screen's `chimeric_reads/counts_matrix.tsv.gz` is per event,
-not per pair.
+Do not sum the two: they count overlapping reads. Each has an
+`..._annotation.tsv.gz` with gene symbol, loci and TE class. The split-read
+screen's `chimeric_reads/counts_matrix.tsv.gz` is per event, not per shape.
 
 ## TElocal evidence on a junction
 
