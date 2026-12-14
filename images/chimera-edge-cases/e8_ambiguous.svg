@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 152" width="660" height="152" role="img" aria-label="A chimeric-read breakpoint inside a gene exon that overlaps a TE"><title>A chimeric-read breakpoint inside a gene exon that overlaps a TE</title>
+<style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px;fill:#59636e}
+.lab{fill:#1f2328;font-weight:600}
+.dna{stroke:#c9d0cb;stroke-width:2}
+.gene{fill:#2f6db3}.te{fill:#d9822b}.new{fill:#7a8f84}
+.ghost{fill:none;stroke:#8c959f;stroke-dasharray:3 3}
+.intron{fill:none;stroke:#1f2328;stroke-width:1.3}.newj{stroke-dasharray:4 3;stroke-width:1.6}
+.cov{fill:#d9822b;opacity:.28}.mark{stroke:#1f2328;stroke-width:1.5}
+.dim{stroke:#8c959f;stroke-width:1;fill:none}
+@media (prefers-color-scheme:dark){
+text{fill:#9198a1}.lab{fill:#e6edf3}.dna{stroke:#3d444d}
+.gene{fill:#6ea3e0}.te{fill:#f0a050}.new{fill:#9fb3a8}.cov{fill:#f0a050}
+.intron,.mark{stroke:#e6edf3}.ghost,.dim{stroke:#9198a1}}
+</style>
+<text x="0" y="48" text-anchor="start" class="lab">genome</text>
+<line x1="80" y1="44" x2="640" y2="44" class="dna"/>
+<rect x="110" y="35.0" width="80" height="18" rx="2" class="te"/>
+<text x="150.0" y="70" text-anchor="middle">TE 1</text>
+<rect x="280" y="35.0" width="130" height="18" rx="2" class="gene"/>
+<text x="345.0" y="70" text-anchor="middle">gene exon</text>
+<rect x="370" y="39.5" width="170" height="9" rx="2" class="te"/>
+<text x="455.0" y="70" text-anchor="middle">TE 2</text>
+<line x1="390" y1="32" x2="390" y2="56" class="mark"/>
+<text x="390" y="28" text-anchor="middle" class="lab">breakpoint</text>
+<text x="0" y="116" text-anchor="start" class="lab">chimeric read</text>
+<rect x="140" y="104.0" width="50" height="16" rx="2" class="te"/>
+<rect x="390" y="104.0" width="50" height="16" rx="2" class="gene"/>
+<path d="M190 104 L290.0 90 L390 104" class="intron newj"/>
+<text x="360" y="136" text-anchor="middle">acceptor in exon and TE 2: direction_ambiguous = yes, see acceptor_hits</text>
+</svg>

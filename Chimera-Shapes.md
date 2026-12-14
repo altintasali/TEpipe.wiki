@@ -2,7 +2,8 @@
 
 How TEpipe classifies a gene-TE chimera (v0.17 and later). Every screen (split
 reads, splice junctions, assembly) writes the same four columns, so their calls
-can be compared directly. In every drawing the gene reads left to right; the
+can be compared directly. The cases where the obvious rule fails, and what
+TEpipe does instead, are on [Chimera Edge Cases](Chimera-Edge-Cases). In every drawing the gene reads left to right; the
 top row is the genome, the bottom row the chimeric transcript.
 
 ![Legend](images/chimera-shapes/legend.svg)

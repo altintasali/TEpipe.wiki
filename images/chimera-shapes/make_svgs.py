@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the figures of the Chimera-Shapes wiki page: one SVG per shape.
+"""Draw the figures of the Chimera-Shapes and Chimera-Edge-Cases wiki pages.
 
-Each figure has the genome on top and the chimeric transcript below, the gene
-reading left to right. Run from this directory: python3 make_svgs.py
+Each figure has the genome on top and one or more transcripts below, the gene
+reading left to right. Edge-case figures go to ../chimera-edge-cases/. Run from this directory: python3 make_svgs.py
 Colours follow the viewer's light/dark setting (prefers-color-scheme).
 """
 from html import escape
@@ -66,6 +66,49 @@ def fig(s):
         o.append(text(OX + (a + b) / 2, y + 13, t))
     for x, y, t in s.get("notes", []):
         o.append(text(OX + x, y, t))
+    return "\n".join(o) + "\n</svg>\n"
+
+
+RS = 58  # vertical step between transcript rows (edge-case figures)
+
+
+def fig_rows(s):
+    """Genome row over several labelled transcript rows. Each row: label,
+    tx [(start, end, class)], optional newj (splice indices drawn dashed),
+    ghost [(start, end)] and note (text under the row). A genome item whose
+    class ends in ' thin' is drawn half height, to show overlaps."""
+    rows = s["rows"]
+    extra = sum(len(r["note"]) - 1 for r in rows if isinstance(r.get("note"), list))
+    h = TY + (len(rows) - 1) * RS + 40 + 14 * extra
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" '
+         f'role="img" aria-label="{escape(s["aria"])}"><title>{escape(s["aria"])}</title>', STYLE,
+         text(0, GY + 4, "genome", "lab", "start"),
+         f'<line x1="{OX}" y1="{GY}" x2="{OX + 560}" y2="{GY}" class="dna"/>']
+    for a, b, c, *lab in s.get("genome", []):
+        thin = c.endswith(" thin")
+        o.append(rect(a, b, GY, 9 if thin else 18, c.replace(" thin", "")))
+        if lab:
+            o.append(text(OX + (a + b) / 2, GY + 26, lab[0]))
+    for x, lab in s.get("marks", []):
+        o.append(f'<line x1="{OX + x}" y1="{GY - 12}" x2="{OX + x}" y2="{GY + 12}" class="mark"/>')
+        o.append(text(OX + x, GY - 16, lab, "lab"))
+    for k, r in enumerate(rows):
+        y = TY + k * RS
+        o.append(text(0, y + 4, r["label"], "lab", "start"))
+        ex = r["tx"]
+        for a, b, c in ex:
+            o.append(rect(a, b, y, 16, c))
+        for i in range(len(ex) - 1):
+            if ex[i][1] >= ex[i + 1][0]:
+                continue
+            x1, x2 = OX + ex[i][1], OX + ex[i + 1][0]
+            cls = "intron newj" if i in r.get("newj", []) else "intron"
+            o.append(f'<path d="M{x1} {y - 8} L{(x1 + x2) / 2} {y - 22} L{x2} {y - 8}" class="{cls}"/>')
+        for a, b in r.get("ghost", []):
+            o.append(rect(a, b, y, 16, "ghost"))
+        notes = r.get("note") or []
+        for j, line in enumerate([notes] if isinstance(notes, str) else notes):
+            o.append(text(OX + 280, y + 24 + 14 * j, line))
     return "\n".join(o) + "\n</svg>\n"
 
 
@@ -185,10 +228,74 @@ F = {
                   "notes": [[275, 146, "no splice: counted on the TE locus row"]]},
 }
 
+# Chimera-Edge-Cases page: genome row + labelled transcript rows
+E = {
+    "e1_extended_ter": {"aria": "Last exon entered at the GTF acceptor runs past its end into a TE (extended) vs a new splice into a new last exon (novel)",
+        "genome": [[10, 50, "gene", "exon 1"], [130, 170, "gene", "exon 2"], [270, 340, "gene", "exon 3 (last)"], [420, 520, "te", "TE"]],
+        "marks": [[270, "GTF"], [340, "GTF end"]],
+        "rows": [{"label": "extended", "tx": [[10, 50, "gene"], [130, 170, "gene"], [270, 340, "gene"], [340, 420, "new"], [420, 500, "te"]],
+                  "note": "known splice, then the end runs on: te_terminated · extended"},
+                 {"label": "novel", "tx": [[10, 50, "gene"], [130, 170, "gene"], [360, 420, "new"], [420, 500, "te"]], "newj": [1],
+                  "note": "new splice into a new last exon: te_terminated · novel"}]},
+    "e2_extended_ini": {"aria": "TE first exon leaving at the GTF donor (extended) vs at a new donor (novel)",
+        "genome": [[20, 130, "te", "TE"], [150, 220, "gene", "exon 1"], [320, 360, "gene", "exon 2"], [460, 530, "gene", "exon 3"]],
+        "marks": [[150, "GTF start"], [220, "GTF"]],
+        "rows": [{"label": "extended", "tx": [[60, 130, "te"], [130, 150, "new"], [150, 220, "gene"], [320, 360, "gene"], [460, 530, "gene"]],
+                  "note": "leaves at the GTF donor: te_initiated · extended"},
+                 {"label": "novel", "tx": [[60, 110, "te"], [320, 360, "gene"], [460, 530, "gene"]], "newj": [0],
+                  "note": "leaves the TE at a new donor: te_initiated · novel"}]},
+    "e3_one_vs_two": {"aria": "One gene-to-TE junction is te_terminated; both junctions of the TE exon make te_exonized",
+        "genome": [[10, 50, "gene", "exon 1"], [130, 170, "gene", "exon 2"], [250, 340, "te", "TE in intron"], [440, 480, "gene", "exon 3"]],
+        "rows": [{"label": "one junction", "tx": [[10, 50, "gene"], [130, 170, "gene"], [265, 325, "te"]], "newj": [1],
+                  "ghost": [[440, 480]], "note": "gene -> TE only: te_terminated (exon 3 not seen)"},
+                 {"label": "both", "tx": [[10, 50, "gene"], [130, 170, "gene"], [265, 325, "te"], [440, 480, "gene"]], "newj": [1, 2],
+                  "note": "in and back out within 500 bp, same gene: te_exonized"}]},
+    "e4_partial_te": {"aria": "TE exon that is partly non-TE, or spans two TE copies, still pairs into te_exonized",
+        "genome": [[10, 50, "gene", "exon 1"], [130, 170, "gene", "exon 2"], [240, 300, "te", "TE 1"], [300, 345, "te", "TE 2"], [450, 500, "gene", "exon 3"]],
+        "rows": [{"label": "part not TE", "tx": [[10, 50, "gene"], [130, 170, "gene"], [255, 300, "te"], [300, 330, "new"], [450, 500, "gene"]], "newj": [1, 3],
+                  "note": "enters TE 1, leaves from non-TE sequence: te_exonized"},
+                 {"label": "two copies", "tx": [[10, 50, "gene"], [130, 170, "gene"], [255, 300, "te"], [300, 335, "te"], [450, 500, "gene"]], "newj": [1, 3],
+                  "note": "enters TE 1, leaves from TE 2: te_exonized"}]},
+    "e5_annotated_internal": {"aria": "Internal exon whose TE is already annotated exon sequence vs a TE adding new sequence",
+        "genome": [[10, 50, "gene", "exon 1"], [140, 260, "gene", "exon 2 (holds a TE)"], [180, 230, "te"], [330, 380, "te", "TE in intron"], [460, 520, "gene", "exon 3"]],
+        "marks": [[140, "GTF"], [260, "GTF"]],
+        "rows": [{"label": "TE annotated", "tx": [[10, 50, "gene"], [140, 180, "gene"], [180, 230, "te"], [230, 260, "gene"], [460, 520, "gene"]],
+                  "note": "TE already exon sequence, GTF splices: te_exonized · annotated"},
+                 {"label": "TE new", "tx": [[10, 50, "gene"], [335, 375, "te"], [460, 520, "gene"]], "newj": [0, 1],
+                  "ghost": [[140, 260]], "note": "intronic TE adds new sequence: te_exonized · novel (replaces exon 2)"}]},
+    "e6_two_rows": {"aria": "One transcript with a retained intron holding a TE and a TE in the annotated 3' UTR gives two rows",
+        "genome": [[10, 50, "gene", "exon 1"], [120, 160, "gene", "exon 2a"], [200, 250, "te", "TE a"], [290, 330, "gene", "exon 2b"], [410, 540, "gene"], [470, 520, "te", "last exon, TE b in its UTR"]],
+        "rows": [{"label": "transcript", "tx": [[10, 50, "gene"], [120, 160, "gene"], [160, 200, "new"], [200, 250, "te"], [250, 290, "new"], [290, 330, "gene"], [410, 470, "gene"], [470, 520, "te"], [520, 540, "gene"]],
+                  "note": ["row 1, TE a: te_intron_retained · novel", "row 2, TE b in the annotated 3' UTR: te_terminated · annotated"]}]},
+    "e7_readthrough": {"aria": "Assembly calls one TE for two genes; only the nearest gene is kept",
+        "genome": [[10, 50, "gene", "gene A"], [210, 250, "gene", "gene B"], [300, 340, "gene"], [430, 520, "te", "TE"]],
+        "rows": [{"label": "gene B", "tx": [[210, 250, "gene"], [300, 340, "gene"], [445, 505, "te"]], "newj": [1],
+                  "note": "B - TE: kept (nearest gene)"},
+                 {"label": "read-through", "tx": [[10, 50, "gene"], [210, 250, "gene"], [300, 340, "gene"], [445, 505, "te"]], "newj": [0, 2],
+                  "note": "A - TE, assembly only: left out; kept if a junction screen also finds it"}]},
+    "e8_ambiguous": {"aria": "A chimeric-read breakpoint inside a gene exon that overlaps a TE",
+        "genome": [[30, 110, "te", "TE 1"], [200, 330, "gene", "gene exon"], [290, 460, "te thin", "TE 2"]],
+        "marks": [[310, "breakpoint"]],
+        "rows": [{"label": "chimeric read", "tx": [[60, 110, "te"], [310, 360, "gene"]], "newj": [0],
+                  "note": "acceptor in exon and TE 2: direction_ambiguous = yes, see acceptor_hits"}]},
+    "e9_annotated_position": {"aria": "An annotated junction out of a TE in an internal exon is te_exonized, not te_initiated",
+        "genome": [[10, 50, "gene", "exon 1"], [160, 290, "gene", "exon 2 (internal)"], [230, 290, "te"], [400, 450, "gene", "exon 3"]],
+        "marks": [[290, "GTF"]],
+        "rows": [{"label": "transcript", "tx": [[10, 50, "gene"], [160, 230, "gene"], [230, 290, "te"], [400, 450, "gene"]],
+                  "note": "TE -> exon 3 is a GTF intron; exon 2 is internal: te_exonized · annotated"},
+                 {"label": "if first exon", "tx": [[160, 230, "gene"], [230, 290, "te"], [400, 450, "gene"]],
+                  "note": "the same junction from an annotated first exon: te_initiated · annotated"}]},
+}
+
 if __name__ == "__main__":
     for name, spec in F.items():
         with open(f"{name}.svg", "w") as fh:
             fh.write(fig(spec))
     with open("legend.svg", "w") as fh:
         fh.write(legend())
-    print(f"wrote {len(F) + 1} SVGs")
+    import os
+    os.makedirs("../chimera-edge-cases", exist_ok=True)
+    for name, spec in E.items():
+        with open(f"../chimera-edge-cases/{name}.svg", "w") as fh:
+            fh.write(fig_rows(spec))
+    print(f"wrote {len(F) + 1} + {len(E)} SVGs")

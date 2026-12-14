@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 210" width="660" height="210" role="img" aria-label="Last exon entered at the GTF acceptor runs past its end into a TE (extended) vs a new splice into a new last exon (novel)"><title>Last exon entered at the GTF acceptor runs past its end into a TE (extended) vs a new splice into a new last exon (novel)</title>
+<style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:11px;fill:#59636e}
+.lab{fill:#1f2328;font-weight:600}
+.dna{stroke:#c9d0cb;stroke-width:2}
+.gene{fill:#2f6db3}.te{fill:#d9822b}.new{fill:#7a8f84}
+.ghost{fill:none;stroke:#8c959f;stroke-dasharray:3 3}
+.intron{fill:none;stroke:#1f2328;stroke-width:1.3}.newj{stroke-dasharray:4 3;stroke-width:1.6}
+.cov{fill:#d9822b;opacity:.28}.mark{stroke:#1f2328;stroke-width:1.5}
+.dim{stroke:#8c959f;stroke-width:1;fill:none}
+@media (prefers-color-scheme:dark){
+text{fill:#9198a1}.lab{fill:#e6edf3}.dna{stroke:#3d444d}
+.gene{fill:#6ea3e0}.te{fill:#f0a050}.new{fill:#9fb3a8}.cov{fill:#f0a050}
+.intron,.mark{stroke:#e6edf3}.ghost,.dim{stroke:#9198a1}}
+</style>
+<text x="0" y="48" text-anchor="start" class="lab">genome</text>
+<line x1="80" y1="44" x2="640" y2="44" class="dna"/>
+<rect x="90" y="35.0" width="40" height="18" rx="2" class="gene"/>
+<text x="110.0" y="70" text-anchor="middle">exon 1</text>
+<rect x="210" y="35.0" width="40" height="18" rx="2" class="gene"/>
+<text x="230.0" y="70" text-anchor="middle">exon 2</text>
+<rect x="350" y="35.0" width="70" height="18" rx="2" class="gene"/>
+<text x="385.0" y="70" text-anchor="middle">exon 3 (last)</text>
+<rect x="500" y="35.0" width="100" height="18" rx="2" class="te"/>
+<text x="550.0" y="70" text-anchor="middle">TE</text>
+<line x1="350" y1="32" x2="350" y2="56" class="mark"/>
+<text x="350" y="28" text-anchor="middle" class="lab">GTF</text>
+<line x1="420" y1="32" x2="420" y2="56" class="mark"/>
+<text x="420" y="28" text-anchor="middle" class="lab">GTF end</text>
+<text x="0" y="116" text-anchor="start" class="lab">extended</text>
+<rect x="90" y="104.0" width="40" height="16" rx="2" class="gene"/>
+<rect x="210" y="104.0" width="40" height="16" rx="2" class="gene"/>
+<rect x="350" y="104.0" width="70" height="16" rx="2" class="gene"/>
+<rect x="420" y="104.0" width="80" height="16" rx="2" class="new"/>
+<rect x="500" y="104.0" width="80" height="16" rx="2" class="te"/>
+<path d="M130 104 L170.0 90 L210 104" class="intron"/>
+<path d="M250 104 L300.0 90 L350 104" class="intron"/>
+<text x="360" y="136" text-anchor="middle">known splice, then the end runs on: te_terminated · extended</text>
+<text x="0" y="174" text-anchor="start" class="lab">novel</text>
+<rect x="90" y="162.0" width="40" height="16" rx="2" class="gene"/>
+<rect x="210" y="162.0" width="40" height="16" rx="2" class="gene"/>
+<rect x="440" y="162.0" width="60" height="16" rx="2" class="new"/>
+<rect x="500" y="162.0" width="80" height="16" rx="2" class="te"/>
+<path d="M130 162 L170.0 148 L210 162" class="intron"/>
+<path d="M250 162 L345.0 148 L440 162" class="intron newj"/>
+<text x="360" y="194" text-anchor="middle">new splice into a new last exon: te_terminated · novel</text>
+</svg>
