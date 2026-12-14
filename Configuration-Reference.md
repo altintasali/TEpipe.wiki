@@ -29,7 +29,7 @@ Reference paths and tool options (detailed comments and examples live in
 | `star.two_pass_min_unique_reads` | Only used when `two_pass: cohort`. Minimum combined (summed across all samples) uniquely-mapping reads a novel junction needs to survive pooling (default `3`). |
 | `trimming.enabled` | run TrimGalore! before STAR (default `true`). `false` skips trimming — STAR reads merged/raw fastqs directly. While on, fastq names that already look trimmed (`*_trimmed*`, `*_val_[12]*`) are rejected at startup. |
 | `trimming.trim_nextseq` | `--nextseq=N` for NextSeq/NovaSeq poly-G trimming; `0` (default) disables it. |
-| `trimming.extra` | extra TrimGalore! flags passed verbatim. |
+| `trimming.extra` | extra TrimGalore! flags passed verbatim. Trim Galore! only trims 3' adapters; other cutadapt options go through `--cutadapt_args` (Trim Galore! ≥ 0.6.11). Example for SMART-seq reads that start with the oligo-dT or TSO primer: `--cutadapt_args "-g 'AAGCAGTGGTATCAACGCAGAGTACT{30};min_overlap=10' -g 'AAGCAGTGGTATCAACGCAGAGTACATGGG;min_overlap=10'"` — quote each adapter, and keep `min_overlap`, or every read starting with T loses its first base. |
 | `strandedness.min_fraction` | confidence threshold for RSeQC auto-detection. |
 | `tetranscripts.mode` | TE counting mode: `multi` (default, distribute multi-mapping reads by EM) or `uniq`. |
 | `tetranscripts.extra` | extra TEcount arguments, passed verbatim. |
