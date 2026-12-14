@@ -15,7 +15,7 @@ All three are **on by default** and switch on and off independently
 all three off.
 
 All three feed one catalogue, `results/chimera/candidates.tsv.gz`, with one row
-per gene-TE pair (see [The candidate table](#the-candidate-table)), and the
+per chimera shape (see [The candidate table](#the-candidate-table) and [Chimera Shapes](Chimera-Shapes)), and the
 searchable `results/chimera/candidates_explorer.html`. For how to weigh the
 evidence, see [Interpreting Your Results](Interpreting-Your-Results).
 
@@ -46,37 +46,27 @@ Set `chimera.assembly.enabled: false` to skip it.
 
 ## Chimera types
 
-Every screen labels a gene-TE event with a `chimera_type`, and the types fall
-into three kinds. A pair's kinds are listed in the `chimera_status` column of
-`candidates.tsv.gz`, "+"-joined (e.g. `novel+annotated`):
+Every screen describes a gene-TE call with the same four columns, so the
+screens can be compared directly:
 
-| Kind | `chimera_type` | Meaning | Screens |
-|---|---|---|---|
-| **novel** | `te_initiated` | the transcript starts in the TE and splices into the gene | all |
-| | `te_exonized` | the TE is spliced in as an internal exon | all |
-| | `te_terminated` | the transcript ends in the TE past the gene's exons | all |
-| **annotated** | `annotated_promoter_embedded_te` | the TE sits in an annotated first exon (a TE promoter the GTF already has) | assembly |
-| | `annotated_terminal_exon_embedded_te` | the TE sits in an annotated last exon (a TE in an ordinary 3' UTR) | assembly |
-| | `annotated_splice` | the junction is an annotated GTF intron with a splice site inside a TE | splice junctions |
-| **antisense** | `antisense_to_gene` | the TE is joined to a gene exon on the opposite strand | all; split reads only with a stranded library |
+| Column | Values |
+|---|---|
+| `chimera_type` | `te_initiated`, `te_exonized`, `te_intron_retained`, `te_terminated`, `te_only` |
+| `chimera_status` | `novel`, `extended`, `annotated`, `antisense` |
+| `replaces_gene_exons` | `yes`, `no` |
+| `splice_site` | `in_te`, `near_te` |
 
-Two more assembly types describe TE transcripts that join **no** gene and so
-never become gene-TE candidates: `te_initiated_intergenic` (starts in a TE,
-no gene exon joined) and `unspliced_te_only` (a single exon over a TE).
+A chimera is one **shape**: gene, TE, type, status and `replaces_gene_exons`.
+Different shapes of one gene-TE pair are different transcripts and get their
+own rows. **[Chimera Shapes](Chimera-Shapes)** draws every shape and explains
+how each column is decided, including how the v0.16 labels
+(`annotated_promoter_embedded_te`, `antisense_to_gene`, …) map onto these.
 
 For the split-read and splice-junction screens the type comes from the
-junction's **direction** and the gene's own exon structure, not from where the
-TE sits relative to the gene span:
-
-- `te_to_gene` (TE donor, gene-exon acceptor) is `te_initiated`, wherever the
-  TE is. An intronic TE acting as an alternative promoter is `te_initiated`;
-  the `te_initiated_detail` column says whether it splices into the gene's
-  first exon (`upstream`) or skips earlier exons (`internal`).
-- `gene_to_te` (gene-exon donor, TE acceptor) is `te_terminated` when no other
-  exon of the gene follows the donor exon, otherwise `te_exonized`.
-
-On a stranded library, an event on the strand opposite its gene becomes
-`antisense_to_gene`. Trans events (two chromosomes) get no type.
+junction's **direction**: out of the TE (`te_to_gene`) is `te_initiated`,
+into it (`gene_to_te`) is `te_terminated`, and a TE exon whose two junctions
+(in, and back out into the same gene) are both seen is `te_exonized`. Trans
+events (two chromosomes) get no type.
 
 ## The split-read screen (`chimera.chimeric_reads`)
 
@@ -281,21 +271,12 @@ per-sample StringTie assembly, a cross-sample merge (`stringtie_merge.gtf`),
 per-sample re-quantification, and classification against the same reference
 tracks the other screens use.
 
-For every multi-exon transcript, exons are ordered 5' to 3', then in priority
-order:
-
-| Condition | `chimera_type` |
-|---|---|
-| TSS inside a TE, and the first exon is an annotated first exon | `annotated_promoter_embedded_te` |
-| TSS inside a TE, a downstream exon matches an annotated gene exon | `te_initiated` |
-| TSS inside a TE, no downstream gene exon | `te_initiated_intergenic` |
-| last exon overlaps a TE, an earlier exon matches a gene; TE inside an annotated last exon | `annotated_terminal_exon_embedded_te` |
-| last exon overlaps a TE, an earlier exon matches a gene | `te_terminated` |
-| an internal exon overlaps a TE, another exon matches a gene | `te_exonized` |
-| single-exon transcript over a TE | `unspliced_te_only` |
-
-A gene-joining call whose transcript strand is opposite the matched gene's
-(`strand_match: no`) becomes `antisense_to_gene`.
+Every exon of an assembled transcript that holds a TE is a call of its own:
+a TE in the first exon makes `te_initiated`, in an internal exon
+`te_exonized` (or `te_intron_retained`), in the last exon `te_terminated`, and
+a single-exon transcript over a TE `te_only`. The status then follows the
+two questions in [Chimera Shapes](Chimera-Shapes#4--novel-extended-or-annotated).
+A transcript on the strand opposite the matched gene is `antisense`.
 
 `require_tss_in_te` (default `true`) requires the transcript's own TSS, not
 just any part of its first exon, to fall in the TE; otherwise any gene with a
@@ -326,7 +307,7 @@ extra alignment and nothing to assemble, so it catches the
 ordinary-intron chimeras the split-read screen cannot see, even where coverage
 is too low for StringTie. A junction with one end in a gene exon and the other
 in a TE is a gene-TE event, typed by direction as above; an annotated GTF
-intron with a splice site in a TE is `annotated_splice`.
+intron with a splice site in a TE gets `chimera_status = annotated`.
 
 `require_canonical` defaults to **true** here (the opposite of the split-read
 screen): on unstranded data the strand comes from STAR's motif call, which only

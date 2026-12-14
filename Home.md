@@ -31,6 +31,7 @@ works.
 - [TEcounts Sample-QC](TEcounts-Sample-QC) — the PCA/clustering view and summary barplots
 - [TElocal](TElocal) — locus-level TE quantification, setup, and locus coordinates
 - [Chimera Detection](Chimera-Detection) — the three gene-TE chimera screens (split reads, assembly, splice junctions), the candidate table and chimera count matrices
+- [Chimera Shapes](Chimera-Shapes) — how a chimera is classified: type, status, replaced exons and splice site, with a drawing of each shape
 - [Interpreting Your Results](Interpreting-Your-Results) — reading the report once every stage has run
 
 ## Reference
