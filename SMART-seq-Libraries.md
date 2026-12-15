@@ -48,9 +48,9 @@ Why each part is needed:
 - **The second Nextera pass.** cutadapt removes one adapter per read. Once the 5' primers are in the list, a
   read that has a primer at its start and Nextera at its end gets only the primer removed. Trim Galore!'s
   `-n 2` would remove both, but Trim Galore! runs cutadapt with a 1-base minimum overlap, and two rounds of
-  that cut 1–2 bases off about 15% of all reads. fastp only trims an adapter when at least 5 bases match.
+  that cuts 1–2 bases off many reads that carry no adapter at all. fastp only trims an adapter when at least 5 bases match.
 - **The reverse-complemented primer.** When a cDNA fragment ends at the primer, the read runs into it in
-  reverse complement. It is rare (0.03–0.12% of reads in the data below), but costs nothing to remove.
+  reverse complement. It is rare, but costs nothing to remove.
 - **The poly-T/A reads.** These map, mostly to the A-rich 3' ends of L1 and B1/B2 copies, and are counted as
   TE expression. Their share differs between libraries, so they can create TE differences between samples
   that are only library quality.
@@ -64,29 +64,11 @@ Why each part is needed:
 Things this setup deliberately does not do:
 
 - **Trim poly-A from the end of normal reads.** Poly-A at the 3' end of an otherwise ordinary read is genuine
-  transcript sequence; FastQC's poly-A track stays at a fraction of a percent after this setup.
+  transcript sequence and stays in the read.
 - **Cut a fixed number of bases from the read start.** The first ~10 bases show Tn5 insertion bias; STAR
   soft-clips mismatches, so hard trimming only loses sequence.
 - **Run fastp before Trim Galore!.** Trim Galore!'s adapter auto-detection needs the Nextera still present,
   and the poly-T reads only look low-complexity once their 5' primer is gone.
-
-## Measured effect
-
-On 15 mouse oocyte Smart-seq2 libraries (single-end, Nextera XT). The primer rows cover all 15; the fastp
-rows come from the two libraries checked read by read.
-
-| | Default trimming | + 5' primers | + fastp |
-|---|---|---|---|
-| Reads starting with a SMART primer | 2.3–5.5% | 0.02–0.06% | 0.02–0.06% |
-| Reads with Nextera left (FastQC) | 0% | 0.01–0.16% | 0% |
-| Reads with the reverse-complemented primer | – | 0.03–0.12% | 0.001–0.003% |
-| Reads removed by fastp | – | – | 0.5–1.4% (60–70% of them ≥ 80% one base) |
-| Reads shortened by fastp | – | – | 0.25–0.5% |
-
-Before fastp, the mostly-T/A reads that mapped made up 0.7% and 3.0% of all TElocal TE counts in the two
-samples checked, and could account for over half the count of some young L1 subfamilies (L1_Mus3, L1MEd,
-L1Md_T) and of dozens of individual L1/B1/B2 copies. Removing the 5' primers raised unique mapping by
-1–2 percentage points.
 
 ## Checking your own data
 
