@@ -401,7 +401,7 @@ by a guide to what each signal is worth and each screen's own evidence.
 
 ## Counting chimeras for differential analysis
 
-**The combined count matrix** (`count_matrix.enabled: true`, off by default)
+**The combined count matrix** (on by default; `count_matrix.enabled: false` skips it)
 is the one to test. One salmon quantification counts every read once, on a
 gene, a chimera shape (`CHIM:` rows, one per new shape seen in at least
 `count_matrix.min_samples` samples), a TE-initiated transcript with no gene

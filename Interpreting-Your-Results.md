@@ -157,9 +157,13 @@ confounder, not signal.
    `results/tecount/` and `results/telocal/` counts into DESeq2 or edgeR. See
    [TEcounts Sample-QC](TEcounts-Sample-QC).
 4. **Chimera candidates.** The report's Chimera section, or
-   `results/chimera/candidates_explorer.html` for the full table. Sort and
-   filter on the signals your question needs, then look at candidates in a
-   genome browser: each screen writes an IGV track under `igv/`.
+   `results/chimera/candidates_explorer.html` for the full table. It shows
+   one line per gene-TE pair, led by the shape that has a count-matrix row, with a locus for every shape;
+   click ▸ for the pair's other shapes, or switch to one line per shape.
+   "More details" shows every evidence column. Sort and filter on the
+   signals your question needs, then look at candidates in a genome browser:
+   each screen writes an IGV track under `igv/`, and the count matrix's
+   transcript models are in `results/count_matrix/reference/chimera_models.bed`.
 5. **Differential chimera usage.** The `gene_te_chimera_counts_matrix.tsv.gz`
    matrices; see
    [Counting chimeras](Chimera-Detection#counting-chimeras-for-differential-analysis).
