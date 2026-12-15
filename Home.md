@@ -24,6 +24,7 @@ works.
 - [HPC and SLURM](HPC-and-SLURM) — the bundled SLURM profile, per-rule resource overrides
 - [Resource Usage and Reports](Resource-Usage-and-Reports) — benchmarks, the MultiQC resource table, `--report`
 - [Tool Versions](Tool-Versions) — pinned versions, running without conda
+- [SMART-seq Libraries](SMART-seq-Libraries) — trimming settings for SMART-seq / Smart-seq2 data, and why each is needed
 
 ## How each stage works
 
