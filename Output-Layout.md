@@ -9,6 +9,11 @@ results/
 │   ├── {sample}_trimmed.fq.gz                     #   trimmed reads (single-end)
 │   ├── {sample}_*_fastqc.{html,zip}               #   FastQC (run inside TrimGalore!)
 │   └── {sample}_*_trimming_report.txt             #   TrimGalore! report
+├── fastp/                                         # only if trimming.fastp.enabled:
+│   ├── {sample}_R{1,2}.fastq.gz                   #   reads after fastp (paired)
+│   ├── {sample}.fastq.gz                          #   reads after fastp (single-end)
+│   ├── {sample}_*fastqc.{html,zip}                #   FastQC of fastp's output
+│   └── {sample}.fastp.{json,html}                 #   fastp report
 ├── star_index/                                    # generated STAR genome index
 ├── star_pass1/{sample}_SJ.out.tab                 # only if star.two_pass: cohort: pass-1 junctions
 ├── star_pass1/merged_SJ.out.tab                   #   pooled, filtered novel junctions

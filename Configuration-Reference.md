@@ -30,6 +30,8 @@ Reference paths and tool options (detailed comments and examples live in
 | `trimming.enabled` | run TrimGalore! before STAR (default `true`). `false` skips trimming — STAR reads merged/raw fastqs directly. While on, fastq names that already look trimmed (`*_trimmed*`, `*_val_[12]*`) are rejected at startup. |
 | `trimming.trim_nextseq` | `--nextseq=N` for NextSeq/NovaSeq poly-G trimming; `0` (default) disables it. |
 | `trimming.extra` | extra TrimGalore! flags passed verbatim. Trim Galore! only trims 3' adapters; other cutadapt options go through `--cutadapt_args` (Trim Galore! ≥ 0.6.11). Example for SMART-seq reads that start with the oligo-dT or TSO primer: `--cutadapt_args "-g 'AAGCAGTGGTATCAACGCAGAGTACT{30};min_overlap=10' -g 'AAGCAGTGGTATCAACGCAGAGTACATGGG;min_overlap=10'"` — quote each adapter, and keep `min_overlap`, or every read starting with T loses its first base. |
+| `trimming.fastp.enabled` | run fastp after TrimGalore! (or on the merged/raw fastqs when trimming is off); STAR then reads fastp's output, and MultiQC adds the fastp report and a FastQC section on its output. Default `false`. |
+| `trimming.fastp.args` | fastp options, passed verbatim; the pipeline adds only the files, `--thread`, `-R` (sample name) and the report paths. Default `-A -Q -G -l 20`: no adapter, quality or poly-G trimming of its own (TrimGalore! did those), 20 bp minimum length. SMART-seq setup (with the `--cutadapt_args` example above), which removes the Nextera left on reads that also had a 5' primer, the reverse-complemented SMART primer at read ends, and reads that are almost all T or A: `--adapter_sequence CTGTCTCTTATA --adapter_fasta workflow/resources/adapters/smartseq2_3prime.fa -y -Y 30 -Q -G -l 20` (on single-end data `--adapter_fasta` does nothing without `--adapter_sequence`; for paired-end add `--adapter_sequence_r2 CTGTCTCTTATA`). |
 | `strandedness.min_fraction` | confidence threshold for RSeQC auto-detection. |
 | `tetranscripts.mode` | TE counting mode: `multi` (default, distribute multi-mapping reads by EM) or `uniq`. |
 | `tetranscripts.extra` | extra TEcount arguments, passed verbatim. |
@@ -64,7 +66,7 @@ Reference paths and tool options (detailed comments and examples live in
 | `count_matrix.keep_index` | keep `results/count_matrix/star_index` after the run (default `false`). |
 | `count_matrix.salmon_extra` | extra `salmon quant` arguments, e.g. `"--numGibbsSamples 30"` to test the salmon rows with edgeR `catchSalmon` (default empty). |
 | `outputs.keep_merged_fastq` | keep the lane-concatenated fastqs (`results/fastq/`). `false` deletes them (temp()) once alignment is done. |
-| `outputs.keep_trimmed_fastq` | keep the trimmed fastqs (`results/trimming/`). `false` deletes them (temp()) once alignment is done. |
+| `outputs.keep_trimmed_fastq` | keep the trimmed fastqs (`results/trimming/`, and `results/fastp/` when `trimming.fastp` is on). `false` deletes them (temp()) once alignment is done. |
 | `outputs.keep_star_index` | keep the STAR genome index (`results/star_index/`). `false` deletes it (rm -rf) once alignment is done. |
 | `outputs.keep_telocal_index` | keep the auto-built TElocal index (`results/telocal/telocal.locInd.gz`). `false` deletes it once all TElocal runs finish. Never applies to a user-provided `telocal.locind` path. |
 | `outputs.keep_assembly_bam` | keep the assembly screen's dedicated BAMs (`results/chimera/assembly/per_sample/star/`). `false` deletes them once StringTie is done with them. |
