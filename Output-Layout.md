@@ -89,7 +89,8 @@ results/
 ├── count_matrix/                                  # unless count_matrix.enabled: false (on by default):
 │   ├── counts_matrix.tsv.gz                       #   genes, CHIM:, TETX:, TE: rows x sample (salmon)
 │   ├── features.tsv.gz                            #   what each row is
-│   ├── chimera_novel_reads_matrix.tsv.gz          #   fragments on each chimera's new part only
+│   ├── chimera_novel_reads_matrix.tsv.gz          #   fragments on each chimera's new part
+│   ├── chimera_specific_reads_matrix.tsv.gz       #   fragments spliced across a new junction only
 │   ├── candidate_shapes.tsv.gz                    #   each candidate shape: its matrix row, or why none
 │   ├── reference/                                 #   targets.tsv, chimera_models.{gtf,tsv,bed}, novel_parts.tsv,
 │   │                                              #   shape_status.tsv
