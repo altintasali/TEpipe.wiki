@@ -414,8 +414,9 @@ gene, a chimera shape (`CHIM:` rows, one per new shape seen in at least
   and `TETX` rows, only the fragments touching the new part (the TE exon, an
   extension, a retained intron or a new splice).
 - `results/count_matrix/chimera_specific_reads_matrix.tsv.gz`: the same rows,
-  only the fragments spliced across a new junction, which only the chimera can
-  produce (no pre-mRNA or TE background; 0 for rows with no new junction).
+  only the fragments spliced across a new junction, which only chimeras with
+  that junction can produce (no pre-mRNA or TE background; 0 for rows with no
+  new junction). A fragment counts for every row with its junction.
 
 Which counts answer which question (does the chimera change; does it change
 apart from its gene; salmon Gibbs samples with edgeR `catchSalmon`) is in
