@@ -417,6 +417,9 @@ gene, a chimera shape (`CHIM:` rows, one per new shape seen in at least
   only the fragments spliced across a new junction, which only chimeras with
   that junction can produce (no pre-mRNA or TE background; 0 for rows with no
   new junction). A fragment counts for every row with its junction.
+- `chimera_cluster` (in `features.tsv.gz` and `candidate_shapes.tsv.gz`): rows linked by a shared new
+  junction or transcript model, through chains. They are likely the same chimeric RNA and rest on the
+  same reads, so count significant rows once per cluster.
 
 Which counts answer which question (does the chimera change; does it change
 apart from its gene; salmon Gibbs samples with edgeR `catchSalmon`) is in
