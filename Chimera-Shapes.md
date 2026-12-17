@@ -219,6 +219,18 @@ With `count_matrix` on, each shape that is a new transcript gets a
 | `antisense` | `te_initiated` only, from its assembled transcripts |
 | `annotated` | no: the GENCODE transcript already is a target, so its reads count on the gene row |
 
+`replaces_exons` means the shape leaves out exons of its gene, from any of the
+gene's transcripts; the exon the TE overlaps does not count:
+
+| Type | Replaced exons |
+|---|---|
+| `te_initiated` | every gene exon wholly upstream of the exon the TE splices into |
+| `te_terminated` | every gene exon wholly downstream of the exon that splices into the TE |
+| `te_exonized` | gene exons in the introns on either side of the TE exon |
+
+`replaced_exons` in `features.tsv.gz` lists them, and the candidates explorer
+marks them in each row's sketch.
+
 A row needs its junctions, or an assembled transcript, in at least
 `count_matrix.min_samples` samples. See
 [`docs/count-matrix.md`](https://github.com/altintasali/TEpipe/blob/main/docs/count-matrix.md)

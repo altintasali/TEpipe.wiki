@@ -420,6 +420,9 @@ gene, a chimera shape (`CHIM:` rows, one per new shape seen in at least
 - `chimera_cluster` (in `features.tsv.gz` and `candidate_shapes.tsv.gz`): rows linked by a shared new
   junction or transcript model, through chains. They are likely the same chimeric RNA and rest on the
   same reads, so count significant rows once per cluster.
+- `new_junctions`, `replaced_exons` and `models` (same tables): each row's new junctions as
+  `chrom:intron_start-intron_end:strand` (1-based, as STAR's `SJ.out.tab`; the same key in any run on
+  the same reference), the gene exons it replaces, and its transcript model ids.
 
 Which counts answer which question (does the chimera change; does it change
 apart from its gene; salmon Gibbs samples with edgeR `catchSalmon`) is in

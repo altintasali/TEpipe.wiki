@@ -158,9 +158,15 @@ confounder, not signal.
    [TEcounts Sample-QC](TEcounts-Sample-QC).
 4. **Chimera candidates.** The report's Chimera section, or
    `results/chimera/candidates_explorer.html` for the full table. It shows
-   one line per gene-TE pair, led by the shape that has a count-matrix row, with a locus for every shape;
-   click ▸ for the pair's other shapes, or switch to one line per shape.
-   "More details" shows every evidence column. Sort and filter on the
+   one line per gene-TE pair, led by the shape that has a count-matrix row,
+   in column groups: Pair (gene with its Ensembl id, TE copy; both stay in
+   view when you scroll), Shape (type, status, which gene exons it replaces,
+   and a sketch of its transcript models, junctions and the gene's exons),
+   Evidence, Expression, Locus and the matrix row id. Click "▸ N more shapes"
+   under the gene for the pair's other shapes, or switch to one line per
+   shape; "More details" shows every other column. The search box finds any
+   id (gene, `CHIM:` row, model, junction, cluster), and a cluster id lists
+   its rows. Sort and filter on the
    signals your question needs, then look at candidates in a genome browser:
    each screen writes an IGV track under `igv/`, and the count matrix's
    transcript models are in `results/count_matrix/reference/chimera_models.bed`.
